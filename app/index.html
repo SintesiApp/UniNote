@@ -544,7 +544,7 @@
   <!-- ═══ SCHERMATA 1: SCEGLI I FILE ═══ -->
   <div class="screen active" id="screen-load">
     <h1 class="page">Scegli i backup da unire</h1>
-    <p class="lead">Seleziona il file .jwlibrary di ogni dispositivo (iPhone, Android o Windows). UniNote crea un solo file con tutte le note e le sottolineature.</p>
+    <p class="lead">JW Library non sincronizza note, sottolineature e segnalibri tra i dispositivi: ognuno tiene i suoi. UniNote prende il backup di ciascun dispositivo (iPhone, Android o Windows) e li unisce in <b>un solo file</b>, senza duplicati.</p>
 
     <input type="file" id="file-input" accept=".jwlibrary" multiple="" aria-label="Seleziona file di backup JW Library" style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px;">
     <div class="drop-zone" id="drop-zone" role="group" aria-label="Scelta dei file di backup">
@@ -570,12 +570,25 @@
 
     <button class="btn" id="btn-to-compare" disabled="">Continua: confronta i file</button>
     <button class="btn btn-ghost btn-sm" id="btn-clear" style="display:none">Togli tutti i file</button>
-    <p class="small">Niente viene inviato a server: l’unione avviene qui, sul tuo dispositivo.</p>
+    <p class="small">Niente viene inviato a server: l’unione avviene qui, sul tuo dispositivo. I file originali non vengono mai modificati.</p>
+
+    <div class="card" id="home-steps">
+      <h2 class="sec" style="font-size:19px;margin-bottom:10px">Come si fa</h2>
+      <ol class="restore">
+        <li><span class="n">1</span><span><b>In JW Library</b>, su ogni dispositivo, crea un backup e salvalo. Poi porta i file su questo dispositivo (per esempio con email, cloud o cavo).</span></li>
+        <li><span class="n">2</span><span><b>Qui</b> scegli i file .jwlibrary e controlla le eventuali note diverse.</span></li>
+        <li><span class="n">3</span><span><b>Scarica</b> il file unito e ripristinalo in JW Library, su ogni dispositivo.</span></li>
+      </ol>
+    </div>
 
     <div class="stack" style="margin-top:8px">
       <details class="faq">
-        <summary>Uso JW Library su più dispositivi: a cosa serve UniNote?</summary>
-        <div class="faq-a">Se le note e le sottolineature sono divise tra telefono e tablet, <em>UniNote le unisce in un solo file</em>, senza perdere nulla.</div>
+        <summary>Cosa viene unito?</summary>
+        <div class="faq-a">Note, sottolineature, segnalibri, etichette e playlist. Gli elementi uguali nei due file vengono messi una volta sola; quelli presenti in un solo file vengono aggiunti.</div>
+      </details>
+      <details class="faq">
+        <summary>Quanti file posso unire?</summary>
+        <div class="faq-a">Due o più: uno per ogni dispositivo. Con file grandi l’unione può richiedere un minuto e il browser può avvisare che la pagina non risponde: scegli <em>Attendi</em>.</div>
       </details>
       <details class="faq">
         <summary>Funziona tra iPhone, Android e Windows?</summary>
@@ -597,6 +610,7 @@
     <div id="conflicts-wrap" class="stack" style="display:none">
       <div class="conflicts-head">
         <h2 class="sec">Note da controllare (<span id="conflict-count"></span>)</h2>
+        <p class="small">Sono note che esistono in più file ma con testo diverso, per esempio perché le hai modificate su due dispositivi. Qui sotto le vedi una accanto all’altra.</p>
         <button class="btn-apply-all" id="btn-apply-all-merge" type="button">Unisci il testo in tutte le note</button>
       </div>
       <div id="conflict-list"></div>
@@ -652,28 +666,52 @@
   <!-- ═══ SCHERMATA AIUTO ═══ -->
   <div class="screen" id="screen-help">
     <h1 class="page">Come funziona</h1>
+
+    <div class="card stack">
+      <h2 class="sec" style="font-size:19px">A cosa serve</h2>
+      <p>Le note, le sottolineature e i segnalibri di JW Library restano su ogni dispositivo e non si sincronizzano da soli. Se li usi su telefono, tablet e computer, ognuno ha una versione diversa.</p>
+      <p><b>UniNote</b> prende i backup dei tuoi dispositivi e li unisce in un unico file completo. Lo ripristini su ogni dispositivo e da quel momento hanno tutti le stesse cose.</p>
+    </div>
+
+    <h2 class="sec">Passo per passo</h2>
     <div class="help-step"><div class="help-step-n">1</div><div>
-      <div class="help-step-title">Crea il backup su ogni dispositivo</div>
-      <div class="help-step-desc">In JW Library tocca l’icona della <em>nuvola</em>, poi <em>Crea backup</em>, e salva il file .jwlibrary. Fallo su tutti i dispositivi da unire.</div></div></div>
+      <div class="help-step-title">Crea un backup su ogni dispositivo</div>
+      <div class="help-step-desc">In JW Library tocca l’icona della <em>nuvola</em>, poi <em>Crea backup</em>, e salva il file .jwlibrary. Fallo su tutti i dispositivi da unire, e fallo <em>adesso</em>: un backup vecchio non contiene le note recenti.</div></div></div>
     <div class="help-step"><div class="help-step-n">2</div><div>
-      <div class="help-step-title">Scegli i file in UniNote</div>
-      <div class="help-step-desc">Torna qui e tocca <em>Scegli i file</em>. Ne servono almeno 2. Vedrai quante note, sottolineature e segnalibri ha ciascuno.</div></div></div>
+      <div class="help-step-title">Porta i file su questo dispositivo</div>
+      <div class="help-step-desc">Spostali dove stai usando UniNote, per esempio con email, cloud o cavo. UniNote legge i file direttamente dal dispositivo e non li invia a nessuno.</div></div></div>
     <div class="help-step"><div class="help-step-n">3</div><div>
-      <div class="help-step-title">Controlla le differenze</div>
-      <div class="help-step-desc">Se la stessa nota è diversa nei due file, UniNote te la mostra. Puoi tenere una versione, <em>tenerle tutte e due</em> (scelta predefinita) o <em>unire i testi</em> in una sola nota.</div></div></div>
+      <div class="help-step-title">Scegli i file in UniNote</div>
+      <div class="help-step-desc">Tocca <em>Scegli i file</em> e seleziona i backup (ne servono almeno 2). Per ognuno vedi quante note, sottolineature e segnalibri contiene: controlla che i numeri siano quelli che ti aspetti.</div></div></div>
     <div class="help-step"><div class="help-step-n">4</div><div>
-      <div class="help-step-title">Unisci e scarica</div>
-      <div class="help-step-desc">Tocca <em>Unisci i file</em>, poi <em>Scarica il file unito</em>. Il file contiene il lavoro di tutti i dispositivi, senza duplicati.</div></div></div>
+      <div class="help-step-title">Controlla le note diverse</div>
+      <div class="help-step-desc">Se una nota è diversa nei file, la vedi con le due versioni. Se non scegli niente, vengono tenute tutte e due: non si perde nulla.</div></div></div>
     <div class="help-step"><div class="help-step-n">5</div><div>
+      <div class="help-step-title">Unisci e scarica</div>
+      <div class="help-step-desc">Tocca <em>Unisci i file</em>, aspetta la fine e scarica il file unito. Controlla che compaia «Controllo finale superato».</div></div></div>
+    <div class="help-step"><div class="help-step-n">6</div><div>
       <div class="help-step-title">Ripristina in JW Library</div>
-      <div class="help-step-desc">Tocca la <em>nuvola</em>, poi <em>Ripristina backup</em> e scegli il file scaricato. Il ripristino <em>sostituisce</em> i dati del dispositivo: prima fai un nuovo backup e conserva i file originali.</div></div></div>
+      <div class="help-step-desc">Su ogni dispositivo: <em>nuvola</em>, poi <em>Ripristina backup</em>, e scegli il file unito. Il ripristino <em>sostituisce</em> i dati del dispositivo con quelli del file: prima fai un nuovo backup e conserva i file originali.</div></div></div>
+
+    <h2 class="sec">Come scegliere per una nota diversa</h2>
+    <div class="card stack">
+      <div><b>Tieni tutte e due</b> (predefinito): nel file restano due note separate. È la scelta più sicura.</div>
+      <div><b>Tieni solo una versione</b>: vale se sai già quale è quella giusta. L’altra non viene inserita. Accanto alla più recente compare «più recente».</div>
+      <div><b>Unisci i testi</b>: una sola nota con i due testi uno dopo l’altro, da sistemare poi in JW Library.</div>
+    </div>
 
     <h2 class="sec">Domande frequenti</h2>
     <div class="stack">
       <details class="faq"><summary>I miei file vengono caricati su internet?</summary>
         <div class="faq-a">No. UniNote funziona <em>interamente sul tuo dispositivo</em>: i file non escono mai dal browser.</div></details>
       <details class="faq"><summary>Posso perdere dei dati?</summary>
-        <div class="faq-a">UniNote non modifica mai i file originali: crea sempre <em>un nuovo file separato</em>. I tuoi backup restano intatti.</div></details>
+        <div class="faq-a">UniNote non modifica mai i file originali: crea sempre <em>un nuovo file separato</em>. Al termine controlla il risultato e confronta i numeri con quelli dei file di partenza. Prima di ripristinare, fai un nuovo backup del dispositivo.</div></details>
+      <details class="faq"><summary>Funziona tra iPhone, Android e Windows?</summary>
+        <div class="faq-a">Sì. Il file di backup è <em>lo stesso su tutti i sistemi</em>: puoi unire un backup iPhone con uno Android.</div></details>
+      <details class="faq"><summary>La pagina dice che non risponde</summary>
+        <div class="faq-a">Con file grandi l’unione può richiedere un minuto e il browser può avvisare che la pagina non risponde. Scegli <em>Attendi</em>, non <em>Esci dalla pagina</em>, e lascia finire.</div></details>
+      <details class="faq"><summary>Il risultato non è quello che mi aspettavo</summary>
+        <div class="faq-a">Non ripristinare il file. Tieni i backup originali e usa <em>Segnala un problema</em> in fondo alla pagina: si apre un’email con le informazioni utili già compilate.</div></details>
     </div>
     <button class="btn btn-ghost" id="btn-back-help">Torna all’app</button>
   </div>
@@ -710,6 +748,7 @@
       <li>Schermata di controllo più chiara: per ogni nota diversa vedi le due versioni e scegli cosa tenere (predefinito: tenere tutte e due)</li>
       <li>Risultato più semplice: numeri chiari, avvisi in un riquadro “Da sapere” e tre passi per ripristinare in JW Library</li>
       <li>Nuovo logo (icona dell'app, scheda del browser e schermata Home)</li>
+      <li>Descrizioni e aiuto riscritti: a cosa serve, come si fa passo per passo, come scegliere per le note diverse</li>
       <li>I caratteri sono inclusi nell'app: nessun collegamento a siti esterni. L'unione dei file non è cambiata</li>
     </ul>
 
@@ -1115,6 +1154,7 @@ function updateLoadUI() {
   $('btn-clear').style.display = n > 0 ? '' : 'none';
   $('min-notice').style.display = n === 1 ? '' : 'none';
   $('files-heading').style.display = state.files.length > 0 ? '' : 'none';
+  $('home-steps').style.display = state.files.length > 0 ? 'none' : '';
   $('files-heading').textContent = 'File scelti (' + state.files.length + ')';
 }
 
