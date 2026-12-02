@@ -705,6 +705,67 @@
     display: flex; justify-content: space-between;
     padding: 3px 0; border-bottom: 1px dashed #1e242c;
   }
+
+  /* ── BUG REPORT ── */
+  .bug-fab {
+    position: fixed; bottom: 22px; right: 22px; z-index: 400;
+    background: var(--bg-2); border: 1px solid var(--border-2);
+    color: var(--text-3); font-size: 11px; border-radius: 20px;
+    padding: 7px 13px; cursor: pointer; font-family: inherit;
+    transition: all .2s; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .bug-fab:hover { color: var(--gold); border-color: var(--gold); background: var(--bg-3); }
+  #bug-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.35);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    z-index: 999; display: none; align-items: center; justify-content: center;
+    animation: fadeInOverlay 0.3s ease;
+  }
+  #bug-overlay.open { display: flex; }
+  #bug-panel {
+    background: var(--bg-2); border: 1px solid var(--border-2);
+    border-radius: 18px; padding: 24px;
+    width: 100%; max-width: 480px; margin: 0 16px; max-height: 88vh; overflow-y: auto;
+    position: relative; box-shadow: var(--shadow-lg);
+    animation: slideUpPopup 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .bug-hdr {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .bug-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .bug-sub   { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+  .bug-close {
+    background: var(--bg-3); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 14px; cursor: pointer;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .15s;
+  }
+  .bug-close:hover { background: var(--err-dim); color: var(--err); border-color: var(--err); }
+  .bug-label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+  .bug-textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border-2);
+    border-radius: var(--r-sm); color: var(--text); font-family: inherit;
+    font-size: 13px; padding: 10px 12px; resize: vertical; outline: none;
+    transition: border-color .15s; min-height: 100px;
+  }
+  .bug-textarea:focus { border-color: var(--gold); }
+  .bug-textarea::placeholder { color: var(--text-3); }
+  .bug-diag-title {
+    font-size: 11px; color: var(--text-3); margin: 12px 0 4px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .bug-diag-box {
+    padding: 8px 10px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: var(--r-sm);
+    font-size: 10px; color: var(--text-3); font-family: 'SF Mono','Consolas',monospace;
+    white-space: pre-wrap; max-height: 110px; overflow-y: auto;
+  }
+  .bug-footer {
+    font-size: 10px; color: var(--text-3); margin-top: 8px; text-align: center;
+  }
 </style>
 
 </head>
@@ -1005,6 +1066,11 @@
     <button class="coffee-dismiss" id="changelog-dismiss" title="Chiudi">✕</button>
     <div class="changelog-title">📋 Novità di UniNote</div>
 
+    <div class="changelog-ver">v1.3.0 <span>2 dicembre 2026</span></div>
+    <ul class="changelog-list">
+      <li>Pulsante "Segnala problema" — apre il client email con diagnostica pre-compilata</li>
+      <li>Versione unica: unisce le correzioni di ottobre (playlist, note più recenti, verifica finale) al pulsante di segnalazione</li>
+    </ul>
     <div class="changelog-ver">v1.2.0 <span>28 ottobre 2026</span></div>
     <ul class="changelog-list">
       <li>Risolto: nelle playlist, elementi con lo stesso nome (es. “Discorsi pubblici”, “Congresso 1.jpg”) venivano uniti e i loro file si accumulavano sull’elemento sbagliato</li>
@@ -1032,6 +1098,30 @@
   </div>
 </div>
 
+<!-- ═══ BUG REPORT MODALE ═══ -->
+<div id="bug-overlay">
+  <div id="bug-panel">
+    <div class="bug-hdr">
+      <div>
+        <div class="bug-title">🐛 Segnala un problema</div>
+        <div class="bug-sub">Apre il tuo client email con le info già compilate</div>
+      </div>
+      <button class="bug-close" id="btn-bug-close">✕</button>
+    </div>
+    <div class="bug-label">Descrivi il problema riscontrato:</div>
+    <textarea id="bug-desc" class="bug-textarea"
+      placeholder="Es: ho caricato 2 file ma l'unione ha mostrato un errore…"></textarea>
+    <div class="bug-diag-title">Info tecniche (allegate automaticamente)</div>
+    <div class="bug-diag-box" id="bug-diag-box"></div>
+    <button class="btn btn-primary" id="btn-bug-send" style="margin-top:14px;width:100%">
+      ✉️&nbsp; Invia segnalazione
+    </button>
+    <div class="bug-footer">Verrà aperto il tuo client email · nessun dato inviato automaticamente</div>
+  </div>
+</div>
+
+<button class="bug-fab" id="btn-bug-open">🐛 Segnala problema</button>
+
 <script>
 window.addEventListener('error', function(e) {
   alert('⚠️ Errore JS: ' + e.message + '\nRiga: ' + e.lineno);
@@ -1048,7 +1138,7 @@ window.addEventListener('unhandledrejection', function(e) {
 
 // ── STATO ───────────────────────────────────────────────
 // Versione app: aggiornare a ogni modifica per riconoscere quale build è online
-const APP_VERSION = 'v1.2.0 · 28/10/2026';
+const APP_VERSION = 'v1.3.0 · 02/12/2026';
 document.getElementById('app-version').textContent = APP_VERSION;
 document.getElementById('app-version').title = 'Novità di questa versione';
 console.log('[UniNote] ' + APP_VERSION);
@@ -3095,6 +3185,58 @@ $('debug-close').addEventListener('click', () => {
     if (n) n.addEventListener('click', () => { localStorage.setItem(DONATED_KEY, '1'); closePopup(); });
   }, 35000);
 })();
+
+// ── BUG REPORT ──────────────────────────────────────────
+$('btn-bug-open').addEventListener('click', openBugReport);
+$('btn-bug-close').addEventListener('click', () => $('bug-overlay').classList.remove('open'));
+$('bug-overlay').addEventListener('click', e => {
+  if (e.target === $('bug-overlay')) $('bug-overlay').classList.remove('open');
+});
+$('btn-bug-send').addEventListener('click', sendBugReport);
+
+function openBugReport() {
+  $('bug-diag-box').textContent = collectBugDiag();
+  $('bug-overlay').classList.add('open');
+  setTimeout(() => $('bug-desc').focus(), 80);
+}
+
+function collectBugDiag() {
+  const lines = ['App: UniNote', 'Data: ' + new Date().toLocaleString('it-IT'),
+                 'Browser: ' + navigator.userAgent,
+                 'File caricati: ' + state.files.length];
+  state.files.forEach((f, i) => {
+    const info = f.info
+      ? `${f.info.notes} note, ${f.info.highlights} evid., ${f.info.bookmarks} segn.`
+      : 'non analizzato';
+    lines.push(`  [${i + 1}] ${f.name} — ${info}`);
+  });
+  const logEntries = [...document.querySelectorAll('#log-wrap .log-entry')];
+  if (logEntries.length) {
+    lines.push('Ultimi log:');
+    logEntries.slice(-10).forEach(el => lines.push('  ' + el.textContent.trim()));
+  }
+  return lines.join('\n');
+}
+
+function sendBugReport() {
+  const desc = ($('bug-desc').value || '').trim();
+  if (!desc) {
+    $('bug-desc').style.borderColor = 'var(--err)';
+    $('bug-desc').focus();
+    setTimeout(() => ($('bug-desc').style.borderColor = ''), 1500);
+    return;
+  }
+  const subject = encodeURIComponent(
+    'UniNote — Segnalazione problema (' + new Date().toLocaleDateString('it-IT') + ')'
+  );
+  const body = encodeURIComponent(
+    'DESCRIZIONE DEL PROBLEMA\n─────────────────────────\n' + desc +
+    '\n\nINFO TECNICHE\n─────────────────────────\n' + collectBugDiag()
+  );
+  window.location.href = 'mailto:info.sintesiapp@gmail.com?subject=' + subject + '&body=' + body;
+  $('bug-overlay').classList.remove('open');
+  $('bug-desc').value = '';
+}
 </script>
 </body>
 </html>

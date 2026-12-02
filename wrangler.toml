@@ -1,5 +1,6 @@
 name = "uninote-app"
 compatibility_date = "2024-09-25"
 
+# Viene pubblicata SOLO la cartella app/ (non README, redirect, marketing, ecc.)
 [assets]
-directory = "."
+directory = "./app"

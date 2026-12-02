@@ -1,61 +1,32 @@
-# 📁 UNINOTE — Cartella progetto
+# UniNote
 
-Tutto quello che riguarda l'app **UniNote** organizzato in un unico posto.
+App web (PWA) che unisce i backup `.jwlibrary` di JW Library provenienti da dispositivi diversi
+(iPhone, Android, Windows) in un unico file, senza duplicati. Funziona nel browser, in locale:
+i file non vengono inviati a nessun server.
 
----
+## Dove sta cosa
 
-## 📂 Struttura cartelle
+| Cosa | Dove |
+|---|---|
+| **L'app (unico file da modificare)** | `app/index.html` |
+| Configurazione pubblicazione Cloudflare | `wrangler.toml` (pubblica solo `app/`) |
+| Redirect vecchio indirizzo | `redirect-uninote/` (worker `uninote` → `uninote-app`) |
+| Vecchie versioni (solo sul PC, non su GitHub) | `versioni-precedenti/` |
+| Marketing, video, strategia (solo sul PC) | `marketing/`, `Strategia_Marketing_UniNote.docx` |
 
-```
-UNINOTE/
-├── app/
-│   └── UniNote.html          ← FILE PRINCIPALE, versione attuale dell'app
-├── documentazione/
-│   └── DISTRIBUZIONE.md      ← Come pubblicare su Windows/Android/iOS
-└── versioni-precedenti/
-    ├── JWLFusion_v1.html     ← Prima versione (nome prima del rebranding)
-    └── JWLMerge_v1.0_Python.zip  ← Primissima versione (Python desktop, abbandonata)
-```
+## Online
 
----
+- App: https://uninote-app.sintesiapp.workers.dev/  (worker Cloudflare `uninote-app`)
+- Vecchio indirizzo `uninote.sintesiapp.workers.dev` → redirect 301 al nuovo
+- Codice: https://github.com/SintesiApp/UniNote
 
-## 🌐 Dove è pubblicata l'app
+## Regole di lavoro
 
-**Netlify (online, link da condividere):**
-https://uninote-app.netlify.app
+1. Si modifica **solo** `app/index.html`. Non esistono altre copie dell'app.
+2. A ogni modifica si aggiorna `APP_VERSION` e il changelog (clic sulla versione nell'app).
+3. Prima di ogni commit: nessun backup `.jwlibrary` nella cartella (sono dati personali).
+4. Prima di sovrascrivere una versione importante, copiarla in `versioni-precedenti/` con data.
 
-**GitHub (codice sorgente):**
-https://github.com/maxritaoliva-source/UniNote
+## Versione attuale
 
----
-
-## ℹ️ Cos'è UniNote
-
-App web (PWA) che unisce file di backup `.jwlibrary` di JW Library
-provenienti da dispositivi diversi (iPhone, Android, Windows),
-creando un unico file con tutte le note, evidenziazioni e segnalibri,
-senza duplicati.
-
-**Caratteristiche principali:**
-- 100% locale — nessun dato inviato a server esterni
-- Funziona su Windows, Android, iPhone (browser o installata come app)
-- Gestione conflitti: tieni A, tieni B, tieni entrambe, o unisci il testo
-- Pulsante "Unisci tutto" per risolvere conflitti in blocco
-- Donazioni volontarie via Ko-fi (ko-fi.com/jocher)
-
----
-
-## 🔧 Come aggiornare l'app online
-
-1. Modifica `app/UniNote.html`
-2. Vai su **app.netlify.com** → progetto **uninote-app** → **Deploys**
-3. Trascina il file aggiornato
-4. Il sito si aggiorna in 1-2 minuti
-
----
-
-## 📝 Note tecniche
-
-- Stack: HTML singolo file, JSZip + SQL.js (via CDN) per leggere/scrivere `.jwlibrary`
-- Nessuna build richiesta — è un file pronto all'uso
-- Service Worker incluso per funzionamento offline dopo il primo caricamento
+v1.3.0 · 02/12/2026

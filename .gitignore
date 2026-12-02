@@ -2,12 +2,15 @@
 .DS_Store
 Thumbs.db
 
-# File di test/backup
+# File di test/backup (dati personali: mai su GitHub)
 *.jwlibrary
 *.db
 *.zip
 *.docx
 
-# Cartella versioni precedenti non necessarie online
+# Materiale che non va online / su GitHub
 versioni-precedenti/
 documentazione/
+marketing/
+redirect-uninote-backup-locale/
+.wrangler/
