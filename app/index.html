@@ -20,472 +20,24 @@
 </script>
 <script src="lib/jszip.min.js"></script>
 <style>
-  :root {
-    --bg:         #f8fafc;
-    --bg-2:       #ffffff;
-    --bg-3:       #eef4ff;
-    --bg-4:       #dbeafe;
-    --border:     rgba(15,23,42,0.08);
-    --border-2:   rgba(37,99,235,0.22);
-    --gold:       #2563eb;
-    --gold-2:     #38bdf8;
-    --gold-dim:   rgba(37,99,235,0.10);
-    --gold-glow:  0 0 28px rgba(37,99,235,0.18);
-    --amber:      #14b8a6;
-    --text:       #0f172a;
-    --text-2:     #475569;
-    --text-3:     #64748b;
-    --ok:         #059669;
-    --ok-dim:     rgba(5,150,105,0.10);
-    --warn:       #d97706;
-    --warn-dim:   rgba(217,119,6,0.10);
-    --err:        #dc2626;
-    --err-dim:    rgba(220,38,38,0.10);
-    --r:          16px;
-    --r-sm:       10px;
-    --r-xs:       6px;
-    --shadow:     0 8px 24px rgba(15,23,42,0.06);
-    --shadow-lg:  0 18px 56px rgba(15,23,42,0.12);
-  }
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { height: 100%; }
-
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
-    background: var(--bg);
-    background-image:
-      radial-gradient(ellipse 80% 42% at 50% 0%, rgba(37,99,235,0.08) 0%, transparent 72%), radial-gradient(ellipse 50% 28% at 85% 8%, rgba(20,184,166,0.08) 0%, transparent 68%);
-    color: var(--text);
-    min-height: 100%;
-    display: flex; flex-direction: column; align-items: center;
-    padding-bottom: 56px;
-  }
-
-  /* ── HEADER ── */
-  .app-header {
-    width: 100%;
-    background: rgba(248,250,252,0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    padding: 16px 20px;
-    display: flex; align-items: center; gap: 12px;
-    position: sticky; top: 0; z-index: 100;
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 18px rgba(15,23,42,0.06);
-  }
-  .app-logo {
-    width: 36px; height: 36px;
-    background: linear-gradient(135deg, var(--gold), var(--amber));
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; flex-shrink: 0;
-    box-shadow: 0 8px 20px rgba(37,99,235,0.22);
-  }
-  .app-title {
-    font-size: 20px; font-weight: 700;
-    color: var(--text); letter-spacing: -0.4px;
-  }
-  .app-subtitle { font-size: 11px; color: var(--text-3); margin-top: 1px; }
-  .header-badge {
-    margin-left: auto;
-    font-size: 9px; font-weight: 700; letter-spacing: 1px;
-    color: var(--ok); background: var(--ok-dim);
-    border: 1px solid rgba(5,150,105,0.18);
-    border-radius: 20px; padding: 3px 9px; text-transform: uppercase;
-  }
-  .btn-help {
-    background: var(--bg-3); border: 1px solid var(--border-2);
-    color: var(--text-2); border-radius: 50%;
-    width: 32px; height: 32px; font-size: 14px; font-weight: 700;
-    cursor: pointer; flex-shrink: 0; transition: all 0.2s;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .btn-help:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
-  .btn-help:focus-visible, .btn:focus-visible, .btn-pick:focus-visible, .btn-pwa-install:focus-visible, .pwa-dismiss:focus-visible, .btn-pwa-later:focus-visible, .file-remove:focus-visible, .conflict-choice:focus-visible, .btn-apply-all:focus-visible, .btn-coffee:focus-visible, .btn-coffee-done:focus-visible, .coffee-dismiss:focus-visible {
-    outline: 3px solid rgba(37,99,235,0.28); outline-offset: 2px;
-  }
-
-  /* ── STEP INDICATOR ── */
-  .steps-bar {
-    width: 100%; max-width: 560px;
-    margin: 24px auto 0; padding: 0 20px;
-    display: flex; align-items: center;
-  }
-  .step-item {
-    flex: 1; display: flex; flex-direction: column;
-    align-items: center; gap: 7px; position: relative;
-  }
-  .step-item:not(:last-child)::after {
-    content: ''; position: absolute;
-    top: 13px; left: calc(50% + 16px); right: calc(-50% + 16px);
-    height: 1px; background: var(--border-2); transition: background 0.4s;
-  }
-  .step-item.done:not(:last-child)::after { background: var(--gold); }
-  .step-dot {
-    width: 26px; height: 26px; border-radius: 50%;
-    border: 1.5px solid var(--border-2);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700;
-    color: var(--text-3); background: var(--bg-2);
-    transition: all 0.3s; z-index: 1;
-  }
-  .step-item.active .step-dot {
-    border-color: var(--gold); background: var(--gold);
-    color: #fff; box-shadow: var(--gold-glow);
-  }
-  .step-item.done .step-dot {
-    border-color: var(--gold); background: var(--gold-dim); color: var(--gold);
-  }
-  .step-label { font-size: 10px; color: var(--text-3); letter-spacing: 0.3px; }
-  .step-item.active .step-label { color: var(--gold); font-weight: 600; }
-  .step-item.done .step-label  { color: var(--gold); }
-
-  /* ── MAIN CARD ── */
-  .main-card { width: 100%; max-width: 560px; margin: 20px auto 0; padding: 0 16px; }
-  .screen { display: none; }
-  .screen.active { display: block; }
-
-  /* ── SECTION TITLE ── */
-  .section-title {
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 1.2px; color: var(--text-3); margin-bottom: 12px; margin-top: 22px;
-  }
-
-  /* ── DROP ZONE ── */
-  .drop-zone {
-    background: var(--bg-2);
-    border: 1.5px dashed var(--border-2);
-    border-radius: var(--r); padding: 30px 20px 22px;
-    text-align: center; transition: all 0.25s;
-    box-shadow: var(--shadow);
-  }
-  .drop-zone:focus-visible {
-    border-color: var(--gold); box-shadow: var(--gold-glow); outline: none;
-  }
-  .drop-zone.drag-over {
-    border-color: var(--gold); background: var(--gold-dim);
-    box-shadow: var(--gold-glow);
-  }
-  .sync-animation {
-    width: min(100%, 380px); height: 200px; margin: 0 auto 14px;
-    position: relative; display: block; pointer-events: none;
-  }
-  .sync-hub {
-    width: 88px; height: 88px; border-radius: 24px;
-    background: transparent;
-    box-shadow: 0 14px 34px rgba(37,99,235,0.28);
-    display: flex; align-items: center; justify-content: center;
-    position: absolute; z-index: 3;
-    left: calc(50% - 44px); top: 20px; animation: hubPulse 2.8s ease-in-out infinite;
-    overflow: hidden;
-  }
-  .sync-hub img { width: 88px; height: 88px; display: block; }
-  .sync-device {
-    position: absolute;
-    background: linear-gradient(180deg, rgba(37,99,235,0.12), rgba(20,184,166,0.07));
-    border: 1.5px solid rgba(37,99,235,0.22);
-    box-shadow: 0 10px 24px rgba(15,23,42,0.08); display: flex; align-items: center;
-    justify-content: center; color: var(--gold); font-size: 17px; z-index: 2;
-  }
-  .sync-phone { width: 32px; height: 58px; border-radius: 10px; left: 58px; top: 128px; }
-  .sync-pc { width: 72px; height: 48px; border-radius: 9px; left: calc(50% - 36px); top: 132px; }
-  .sync-pc::after {
-    content: ''; position: absolute; width: 32px; height: 5px; border-radius: 6px;
-    background: var(--bg-4); left: 50%; bottom: -10px; transform: translateX(-50%);
-  }
-  .sync-tablet { width: 62px; height: 46px; border-radius: 12px; right: 56px; top: 132px; }
-  .sync-tablet::before {
-    content: ''; width: 43px; height: 28px; border: 2px solid var(--gold);
-    border-radius: 6px; background: rgba(255,255,255,0.68); box-shadow: inset 0 -5px 0 rgba(37,99,235,0.08);
-  }
-  .sync-tablet::after {
-    content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%;
-    background: var(--gold); right: 7px; top: 50%; transform: translateY(-50%); opacity: 0.8;
-  }
-  .packet {
-    position: absolute; min-width: 26px; height: 24px; border-radius: 999px;
-    display: flex; align-items: center; justify-content: center; padding: 0 8px;
-    font-size: 11px; font-weight: 900; letter-spacing: 0.2px; z-index: 2; opacity: 0;
-  }
-  .packet-in {
-    color: var(--gold); background: rgba(37,99,235,0.12); border: 1px solid rgba(37,99,235,0.26);
-    box-shadow: 0 0 0 5px rgba(37,99,235,0.08);
-  }
-  .packet-out {
-    color: var(--ok); background: var(--ok-dim); border: 1px solid rgba(26,122,74,0.22);
-    box-shadow: 0 0 0 5px rgba(5,150,105,0.08); min-width: 62px;
-  }
-  .packet-phone { left: 80px; top: 142px; animation: sendPhone 3.6s ease-in-out infinite; }
-  .packet-pc { left: calc(50% - 13px); top: 132px; animation: sendPc 3.6s ease-in-out infinite 0.25s; }
-  .packet-tablet { right: 82px; top: 140px; animation: sendTablet 3.6s ease-in-out infinite 0.5s; }
-  .packet-out-phone { left: calc(50% - 31px); top: 78px; animation: returnPhone 3.6s ease-in-out infinite 1.45s; }
-  .packet-out-pc { left: calc(50% - 31px); top: 78px; animation: returnPc 3.6s ease-in-out infinite 1.65s; }
-  .packet-out-tablet { left: calc(50% - 31px); top: 78px; animation: returnTablet 3.6s ease-in-out infinite 1.85s; }
-  @keyframes hubPulse { 0%,100% { transform: scale(1); } 45% { transform: scale(1.04); } }
-  @keyframes sendPhone { 0%,12% { transform: translate(0,0); opacity: 0; } 27% { opacity: 1; } 45%,100% { transform: translate(82px,-76px); opacity: 0; } }
-  @keyframes sendPc { 0%,12% { transform: translate(0,0); opacity: 0; } 27% { opacity: 1; } 45%,100% { transform: translate(0,-66px); opacity: 0; } }
-  @keyframes sendTablet { 0%,12% { transform: translate(0,0); opacity: 0; } 27% { opacity: 1; } 45%,100% { transform: translate(-96px,-74px); opacity: 0; } }
-  @keyframes returnPhone { 0%,10% { transform: translate(0,0); opacity: 0; } 26% { opacity: 1; } 58%,100% { transform: translate(-112px,74px); opacity: 0; } }
-  @keyframes returnPc { 0%,10% { transform: translate(0,0); opacity: 0; } 26% { opacity: 1; } 58%,100% { transform: translate(0,66px); opacity: 0; } }
-  @keyframes returnTablet { 0%,10% { transform: translate(0,0); opacity: 0; } 26% { opacity: 1; } 58%,100% { transform: translate(108px,72px); opacity: 0; } }
-  .drop-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
-  .drop-hint  { font-size: 13px; color: var(--text-3); margin-bottom: 12px; }
-  .drop-ext {
-    display: inline-block; background: var(--bg-3); color: var(--gold);
-    font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
-    letter-spacing: 1.5px; border: 1px solid var(--border-2);
-  }
-  .btn-pick {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    background: linear-gradient(135deg, var(--gold), var(--amber));
-    color: #fff; border: none; border-radius: var(--r-sm);
-    font-size: 15px; font-weight: 700;
-    padding: 14px 28px; margin-top: 16px; cursor: pointer; width: 100%;
-    box-shadow: 0 10px 24px rgba(37,99,235,0.20);
-    transition: all 0.2s; -webkit-tap-highlight-color: transparent;
-  }
-  .btn-pick:hover { box-shadow: 0 14px 34px rgba(37,99,235,0.26); transform: translateY(-1px); }
-  .btn-pick:active { transform: scale(0.98); }
-
-  /* ── FILE CARDS ── */
-  .file-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .file-card {
-    background: var(--bg-2); border-radius: var(--r);
-    padding: 14px 16px; display: flex; align-items: center; gap: 14px;
-    border: 1px solid var(--border); animation: slideIn 0.25s ease;
-    box-shadow: var(--shadow); transition: box-shadow 0.2s;
-  }
-  .file-card:hover { box-shadow: 0 4px 20px rgba(15,23,42,0.08); }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(-8px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .file-icon {
-    width: 42px; height: 42px; flex-shrink: 0;
-    background: var(--bg-3); border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; border: 1px solid var(--border);
-  }
-  .file-info { flex: 1; min-width: 0; }
-  .file-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .file-meta { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-  .file-stats { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
-  .stat-pill {
-    font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px;
-    display: flex; align-items: center; gap: 4px;
-  }
-  .stat-pill.notes { background: rgba(37,99,235,0.08);  color: #2563eb; border: 1px solid rgba(37,99,235,0.15); }
-  .stat-pill.hl    { background: rgba(37,99,235,0.10);  color: var(--gold); border: 1px solid var(--border-2); }
-  .stat-pill.bk    { background: rgba(26,122,74,0.10);  color: var(--ok);   border: 1px solid rgba(5,150,105,0.15); }
-  .stat-pill.tag   { background: rgba(109,40,217,0.08); color: #7c3aed;    border: 1px solid rgba(109,40,217,0.12); }
-  .file-remove {
-    background: none; border: none; color: var(--text-3);
-    font-size: 16px; cursor: pointer; padding: 6px; border-radius: 8px;
-    line-height: 1; transition: all 0.15s;
-  }
-  .file-remove:hover { color: var(--err); background: var(--err-dim); }
-  .file-card.loading .file-icon { animation: pulse 1s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-
-  /* ── BUTTONS ── */
-  .btn {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    border: none; border-radius: var(--r-sm); cursor: pointer;
-    font-size: 15px; font-weight: 600; padding: 15px 24px;
-    transition: all 0.2s; width: 100%; margin-top: 14px;
-    -webkit-tap-highlight-color: transparent; letter-spacing: -0.2px;
-  }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--gold), var(--amber));
-    color: #fff; box-shadow: 0 10px 24px rgba(37,99,235,0.20);
-  }
-  .btn-primary:hover { box-shadow: 0 14px 34px rgba(37,99,235,0.26); transform: translateY(-1px); }
-  .btn-primary:active { transform: scale(0.98); }
-  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
-  .btn-ghost {
-    background: var(--bg-2); color: var(--text-2);
-    border: 1px solid var(--border-2); margin-top: 10px;
-    box-shadow: var(--shadow);
-  }
-  .btn-ghost:hover { color: var(--text); border-color: var(--gold); background: var(--gold-dim); }
-  .btn-success {
-    background: linear-gradient(135deg, #1a7a4a, #22c55e);
-    color: #fff; box-shadow: 0 4px 16px rgba(5,150,105,0.22);
-  }
-  .btn-success:hover { box-shadow: 0 6px 24px rgba(5,150,105,0.28); transform: translateY(-1px); }
-
-  /* ── NOTICE ── */
-  .notice {
-    border-radius: var(--r-sm); padding: 12px 14px; font-size: 12px;
-    line-height: 1.6; margin-top: 12px; display: flex; gap: 10px; align-items: flex-start;
-  }
-  .notice.info { background: rgba(37,99,235,0.06); color: #1d4ed8; border-left: 2px solid rgba(37,99,235,0.25); }
-  .notice.warn { background: var(--warn-dim); color: var(--warn); border-left: 2px solid rgba(217,119,6,0.30); }
-  .notice.ok   { background: var(--ok-dim);   color: var(--ok);   border-left: 2px solid rgba(5,150,105,0.28); }
-
-  /* ── FAQ ── */
-  .faq-wrap { margin-top: 0; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .faq-item {
-    background: var(--bg-2); border-radius: var(--r);
-    border: 1px solid var(--border); padding: 14px 16px;
-    box-shadow: var(--shadow); transition: box-shadow 0.2s;
-  }
-  .faq-item:hover { box-shadow: 0 4px 20px rgba(15,23,42,0.07); }
-  .faq-q { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
-  .faq-a { font-size: 13px; color: var(--text-2); line-height: 1.6; }
-  .faq-a em { color: var(--gold); font-style: normal; font-weight: 600; }
-
-  /* ── DIFF SUMMARY ── */
-  .diff-summary {
-    background: var(--bg-2); border-radius: var(--r);
-    padding: 4px 16px; border: 1px solid var(--border);
-    margin-bottom: 14px; box-shadow: var(--shadow);
-  }
-  .diff-row {
-    display: flex; align-items: center;
-    padding: 12px 0; border-bottom: 1px solid var(--border); gap: 10px;
-  }
-  .diff-row:last-child { border-bottom: none; }
-  .diff-label { font-size: 13px; color: var(--text-2); flex: 1; }
-  .diff-counts { display: flex; gap: 7px; align-items: center; }
-  .diff-badge {
-    font-size: 11px; font-weight: 700; min-width: 38px; text-align: center;
-    padding: 4px 10px; border-radius: 20px;
-  }
-  .diff-badge.a   { background: rgba(37,99,235,0.08); color: #2563eb; }
-  .diff-badge.b   { background: rgba(192,48,42,0.08); color: var(--err); }
-  .diff-badge.new { background: var(--ok-dim); color: var(--ok); }
-
-  /* ── CONFLITTI ── */
-  .conflict-item {
-    background: var(--bg-2); border-radius: var(--r);
-    border: 1px solid rgba(217,119,6,0.20);
-    margin-bottom: 10px; overflow: hidden; animation: slideIn 0.2s ease;
-    box-shadow: var(--shadow);
-  }
-  .conflict-header {
-    background: rgba(217,119,6,0.07); padding: 10px 14px;
-    display: flex; align-items: center; gap: 10px;
-    border-bottom: 1px solid rgba(217,119,6,0.12);
-  }
-  .conflict-tag {
-    font-size: 9px; font-weight: 700; letter-spacing: 1px;
-    background: var(--warn-dim); color: var(--warn);
-    padding: 3px 9px; border-radius: 20px; text-transform: uppercase;
-  }
-  .conflict-ref { font-size: 13px; color: var(--text); flex: 1; font-weight: 500; }
-  .conflict-body { padding: 12px 14px; display: flex; gap: 10px; }
-  .conflict-side {
-    flex: 1; background: var(--bg-3); border-radius: var(--r-sm);
-    padding: 10px 12px; border: 1px solid var(--border);
-  }
-  .conflict-side-label {
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.5px; margin-bottom: 6px;
-  }
-  .side-a .conflict-side-label { color: #2563eb; }
-  .side-b .conflict-side-label { color: var(--err); }
-  .conflict-text { font-size: 12px; color: var(--text-2); line-height: 1.5; word-break: break-word; }
-  .conflict-actions { display: flex; gap: 7px; padding: 0 14px 14px; flex-wrap: wrap; }
-  .conflict-choice {
-    flex: 1; min-width: 70px; background: var(--bg-3); color: var(--text-3);
-    border: 1px solid var(--border); border-radius: var(--r-xs);
-    padding: 9px 6px; font-size: 11px; font-weight: 600;
-    text-align: center; cursor: pointer; transition: all 0.15s; font-family: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .conflict-choice:hover { border-color: var(--gold); color: var(--text); }
-  .conflict-choice.selected-A    { border-color: #2563eb; background: rgba(37,99,235,0.08); color: #2563eb; }
-  .conflict-choice.selected-B    { border-color: var(--err); background: var(--err-dim); color: var(--err); }
-  .conflict-choice.selected-BOTH { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
-
-  /* ── PROGRESS ── */
-  .progress-wrap {
-    background: var(--bg-3); border-radius: 20px; height: 4px;
-    overflow: hidden; margin: 14px 0;
-  }
-  .progress-bar {
-    height: 100%; background: linear-gradient(90deg, var(--gold), var(--amber));
-    border-radius: 20px; transition: width 0.3s ease; width: 0%;
-  }
-  .progress-label { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 6px; }
-
-  /* ── RISULTATO ── */
-  .result-hero {
-    text-align: center; padding: 32px 20px 24px;
-    background: var(--bg-2); border-radius: var(--r);
-    border: 1px solid var(--border); margin-bottom: 16px;
-    box-shadow: var(--shadow-lg); position: relative; overflow: hidden;
-  }
-  .result-hero::before {
-    content: ''; position: absolute; inset: 0;
-    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(192,122,0,0.05), transparent);
-    pointer-events: none;
-  }
-  .result-icon { font-size: 52px; margin-bottom: 12px; display: block; }
-  .result-title { font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.5px; }
-  .result-sub { font-size: 13px; color: var(--text-2); }
-  .result-stats { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-top: 20px; }
-  #validation-badge { border-radius: 10px; padding: 10px 14px; font-size: .9rem; }
-  #validation-badge .badge-ok { color: #15803d; font-weight: 600; }
-  #validation-badge .badge-warn { color: #b45309; font-weight: 600; display: block; margin-bottom: 6px; }
-  #validation-badge .val-warnings { margin: 4px 0 0 16px; padding: 0; color: #92400e; font-size: .85rem; }
-  #validation-badge:has(.badge-ok) { background: #f0fdf4; border: 1px solid #bbf7d0; }
-  #validation-badge:has(.badge-warn) { background: #fffbeb; border: 1px solid #fde68a; }
-  .result-stat {
-    background: var(--bg-3); border-radius: var(--r-sm);
-    padding: 14px; text-align: center; border: 1px solid var(--border);
-  }
-  .result-stat-n { font-size: 28px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
-  .result-stat-l { font-size: 11px; color: var(--text-3); margin-top: 4px; }
-
-  /* ── LOG ── */
-  .log-wrap {
+.log-wrap {
     background: var(--bg-3); border-radius: var(--r); border: 1px solid var(--border);
     padding: 12px 14px; max-height: 180px; overflow-y: auto; margin-top: 14px;
   }
-  .log-entry { font-size: 11px; padding: 3px 0; display: flex; gap: 8px; font-family: 'SF Mono','Consolas',monospace; }
-  .log-entry.ok   .log-msg { color: var(--ok); }
-  .log-entry.warn .log-msg { color: var(--warn); }
-  .log-entry.err  .log-msg { color: var(--err); }
-  .log-entry.info .log-msg { color: #2563eb; }
-  .log-time { color: var(--text-3); flex-shrink: 0; }
-  .log-msg  { color: var(--text-2); }
-
-  /* ── HELP ── */
-  .help-section-title {
-    font-size: 10px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 1.2px; color: var(--text-3); margin: 20px 0 10px;
-  }
-  .help-step {
-    display: flex; gap: 14px; align-items: flex-start;
-    background: var(--bg-2); border-radius: var(--r);
-    border: 1px solid var(--border); padding: 16px; margin-bottom: 10px;
-    box-shadow: var(--shadow); transition: box-shadow 0.2s;
-  }
-  .help-step:hover { box-shadow: 0 4px 20px rgba(15,23,42,0.07); }
-  .help-step-n {
-    width: 30px; height: 30px; flex-shrink: 0;
-    background: linear-gradient(135deg, var(--gold), var(--amber));
-    color: #fff; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 800; box-shadow: 0 2px 8px rgba(37,99,235,0.20);
-  }
-  .help-step-text { flex: 1; }
-  .help-step-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
-  .help-step-desc  { font-size: 12px; color: var(--text-2); line-height: 1.6; }
-  .help-step-desc em { color: var(--gold); font-style: normal; font-weight: 600; }
-
-  /* ── INSTALL BANNERS ── */
-  /* ── PWA INSTALL POPUP ── */
-  #pwa-overlay {
+.log-entry { font-size: 11px; padding: 3px 0; display: flex; gap: 8px; font-family: 'SF Mono','Consolas',monospace; }
+.log-entry.ok   .log-msg { color: var(--ok); }
+.log-entry.warn .log-msg { color: var(--warn); }
+.log-entry.err  .log-msg { color: var(--err); }
+.log-entry.info .log-msg { color: #2563eb; }
+.log-time { color: var(--text-3); flex-shrink: 0; }
+.log-msg  { color: var(--text-2); }
+#pwa-overlay {
     position: fixed; inset: 0; background: rgba(15,23,42,0.35);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     z-index: 998; display: flex; align-items: flex-end; justify-content: center;
     padding-bottom: 20px; animation: fadeInOverlay 0.3s ease;
   }
-  #pwa-popup {
+#pwa-popup {
     background: var(--bg-2); border: 1px solid var(--border-2);
     border-radius: 24px 24px 18px 18px; padding: 28px 24px 22px;
     width: 100%; max-width: 420px; margin: 0 16px;
@@ -493,13 +45,13 @@
     animation: slideUpPopup 0.4s cubic-bezier(0.34,1.56,0.64,1);
     box-shadow: 0 -4px 40px rgba(15,23,42,0.10), var(--shadow-lg);
   }
-  .pwa-icon { font-size: 44px; display: block; margin-bottom: 10px; }
-  .pwa-title { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.3px; }
-  .pwa-sub { font-size: 13px; color: var(--text-2); line-height: 1.55; margin-bottom: 18px; }
-  .pwa-sub em { color: var(--gold); font-style: normal; font-weight: 600; }
-  .pwa-steps { text-align: left; background: var(--bg-3); border-radius: var(--r-sm); padding: 14px 16px; margin-bottom: 18px; font-size: 13px; color: var(--text-2); line-height: 1.9; }
-  .pwa-steps strong { color: var(--text); }
-  .btn-pwa-install {
+.pwa-icon { font-size: 44px; display: block; margin-bottom: 10px; }
+.pwa-title { font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 6px; letter-spacing: -0.3px; }
+.pwa-sub { font-size: 13px; color: var(--text-2); line-height: 1.55; margin-bottom: 18px; }
+.pwa-sub em { color: var(--gold); font-style: normal; font-weight: 600; }
+.pwa-steps { text-align: left; background: var(--bg-3); border-radius: var(--r-sm); padding: 14px 16px; margin-bottom: 18px; font-size: 13px; color: var(--text-2); line-height: 1.9; }
+.pwa-steps strong { color: var(--text); }
+.btn-pwa-install {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     background: linear-gradient(135deg, var(--gold), var(--amber));
     color: #fff; border: none; border-radius: var(--r-sm);
@@ -508,9 +60,9 @@
     box-shadow: 0 4px 16px rgba(37,99,235,0.22); transition: all 0.2s;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn-pwa-install:hover { box-shadow: 0 6px 24px rgba(37,99,235,0.28); transform: translateY(-1px); }
-  .btn-pwa-install:active { transform: scale(0.98); }
-  .pwa-dismiss {
+.btn-pwa-install:hover { box-shadow: 0 6px 24px rgba(37,99,235,0.28); transform: translateY(-1px); }
+.btn-pwa-install:active { transform: scale(0.98); }
+.pwa-dismiss {
     position: absolute; top: 14px; right: 14px;
     background: var(--bg-3); border: 1px solid var(--border);
     color: var(--text-2); font-size: 14px; cursor: pointer;
@@ -518,84 +70,48 @@
     display: flex; align-items: center; justify-content: center;
     z-index: 10; transition: all 0.15s; -webkit-tap-highlight-color: transparent;
   }
-  .pwa-dismiss:hover { background: var(--bg-4); color: var(--text); }
-  .btn-pwa-later {
+.pwa-dismiss:hover { background: var(--bg-4); color: var(--text); }
+.btn-pwa-later {
     background: none; border: none; color: var(--text-3); font-size: 13px;
     cursor: pointer; padding: 8px; width: 100%; text-align: center;
     transition: color 0.15s; -webkit-tap-highlight-color: transparent;
   }
-  .btn-pwa-later:hover { color: var(--text); }
-
-  /* ── APPLICA TUTTO ── */
-  .btn-apply-all {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    background: var(--gold-dim); color: var(--gold);
-    border: 1.5px solid var(--border-2); border-radius: var(--r-sm);
-    font-size: 13px; font-weight: 700; padding: 11px 18px;
-    cursor: pointer; width: 100%; margin-bottom: 12px;
-    transition: all 0.2s; -webkit-tap-highlight-color: transparent;
-  }
-  .btn-apply-all:hover { background: var(--gold); color: #fff; border-color: var(--gold); }
-  .btn-apply-all:active { transform: scale(0.98); }
-
-  /* ── SPINNER ── */
-  .spinner {
+.btn-pwa-later:hover { color: var(--text); }
+.spinner {
     display: inline-block; width: 18px; height: 18px;
     border: 2px solid rgba(37,99,235,0.18);
     border-top-color: var(--gold); border-radius: 50%;
     animation: spin 0.7s linear infinite; flex-shrink: 0;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ── BARRA CARICAMENTO FILE ── */
-  .file-loading-bar {
-    display: none;
-    background: var(--bg-2); border: 1px solid var(--border-2);
-    border-radius: var(--r); padding: 14px 16px; margin-top: 12px;
-    box-shadow: var(--shadow); animation: slideIn 0.2s ease;
-  }
-  .file-loading-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .file-loading-name {
-    font-size: 12px; font-weight: 600; color: var(--text);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
-  }
-  .file-loading-pct {
-    font-size: 12px; font-weight: 700; color: var(--gold);
-    flex-shrink: 0; min-width: 36px; text-align: right;
-  }
-  .file-loading-stage { font-size: 11px; color: var(--text-3); margin-top: 6px; }
-  .file-loading-bar .progress-wrap { margin: 0; }
-
-  /* ── POPUP CAFFÈ ── */
-  #coffee-overlay {
+@keyframes spin { to { transform: rotate(360deg); } }
+#coffee-overlay {
     position: fixed; inset: 0; background: rgba(15,23,42,0.35);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     z-index: 999; display: flex; align-items: flex-end; justify-content: center;
     padding-bottom: 20px; animation: fadeInOverlay 0.3s ease;
   }
-  /* ── CHANGELOG ── */
-  #app-version { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-  #app-version:hover { color: var(--gold); }
-  #changelog-overlay {
+#app-version { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+#app-version:hover { color: var(--gold); }
+#changelog-overlay {
     position: fixed; inset: 0; background: rgba(15,23,42,0.35);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     z-index: 999; display: flex; align-items: center; justify-content: center;
     animation: fadeInOverlay 0.3s ease;
   }
-  #changelog-popup {
+#changelog-popup {
     background: var(--bg-2); border: 1px solid var(--border-2);
     border-radius: 18px; padding: 24px;
     width: 100%; max-width: 480px; margin: 0 16px; max-height: 80vh; overflow-y: auto;
     position: relative; box-shadow: var(--shadow-lg);
     animation: slideUpPopup 0.4s cubic-bezier(0.34,1.56,0.64,1);
   }
-  .changelog-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
-  .changelog-ver { font-size: 14px; font-weight: 700; color: var(--gold); margin: 14px 0 6px; }
-  .changelog-ver span { font-weight: 400; color: var(--text-3); font-size: 12px; margin-left: 6px; }
-  .changelog-list { font-size: 13px; color: var(--text-2); line-height: 1.65; padding-left: 18px; margin: 0; }
-  .changelog-list li { margin-bottom: 4px; }
-  @keyframes fadeInOverlay { from{opacity:0} to{opacity:1} }
-  #coffee-popup {
+.changelog-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
+.changelog-ver { font-size: 14px; font-weight: 700; color: var(--gold); margin: 14px 0 6px; }
+.changelog-ver span { font-weight: 400; color: var(--text-3); font-size: 12px; margin-left: 6px; }
+.changelog-list { font-size: 13px; color: var(--text-2); line-height: 1.65; padding-left: 18px; margin: 0; }
+.changelog-list li { margin-bottom: 4px; }
+@keyframes fadeInOverlay { from{opacity:0} to{opacity:1} }
+#coffee-popup {
     background: var(--bg-2); border: 1px solid var(--border-2);
     border-radius: 24px 24px 18px 18px; padding: 28px 24px 22px;
     width: 100%; max-width: 420px; margin: 0 16px;
@@ -603,15 +119,15 @@
     animation: slideUpPopup 0.4s cubic-bezier(0.34,1.56,0.64,1);
     box-shadow: 0 -4px 40px rgba(15,23,42,0.10), var(--shadow-lg);
   }
-  @keyframes slideUpPopup {
+@keyframes slideUpPopup {
     from { transform: translateY(100px); opacity: 0; }
     to   { transform: translateY(0); opacity: 1; }
   }
-  .coffee-emoji { font-size: 48px; display: block; margin-bottom: 12px; }
-  .coffee-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 8px; letter-spacing: -0.3px; }
-  .coffee-sub { font-size: 13px; color: var(--text-2); line-height: 1.6; margin-bottom: 20px; }
-  .coffee-sub em { color: var(--gold); font-style: normal; font-weight: 600; }
-  .btn-coffee {
+.coffee-emoji { font-size: 48px; display: block; margin-bottom: 12px; }
+.coffee-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 8px; letter-spacing: -0.3px; }
+.coffee-sub { font-size: 13px; color: var(--text-2); line-height: 1.6; margin-bottom: 20px; }
+.coffee-sub em { color: var(--gold); font-style: normal; font-weight: 600; }
+.btn-coffee {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     background: linear-gradient(135deg, var(--gold), var(--amber));
     color: #fff; border: none; border-radius: var(--r-sm);
@@ -620,15 +136,15 @@
     box-shadow: 0 4px 16px rgba(37,99,235,0.22); transition: all 0.2s;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn-coffee:hover { box-shadow: 0 6px 24px rgba(37,99,235,0.28); transform: translateY(-1px); }
-  .btn-coffee:active { transform: scale(0.98); }
-  .btn-coffee-done {
+.btn-coffee:hover { box-shadow: 0 6px 24px rgba(37,99,235,0.28); transform: translateY(-1px); }
+.btn-coffee:active { transform: scale(0.98); }
+.btn-coffee-done {
     background: none; border: none; color: var(--text-3); font-size: 13px;
     cursor: pointer; padding: 8px; width: 100%; text-align: center;
     transition: color 0.15s; -webkit-tap-highlight-color: transparent;
   }
-  .btn-coffee-done:hover { color: var(--text); }
-  .coffee-dismiss {
+.btn-coffee-done:hover { color: var(--text); }
+.coffee-dismiss {
     position: absolute; top: 14px; right: 14px;
     background: var(--bg-3); border: 1px solid var(--border);
     color: var(--text-2); font-size: 14px; cursor: pointer;
@@ -636,25 +152,16 @@
     display: flex; align-items: center; justify-content: center;
     z-index: 10; transition: all 0.15s; -webkit-tap-highlight-color: transparent;
   }
-  .coffee-dismiss:hover { background: var(--bg-4); color: var(--text); }
-
-  /* ── SCROLLBAR ── */
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 2px; }
-
-  /* ── RESPONSIVE ── */
-  @media (prefers-reduced-motion: reduce) {
-    .sync-hub, .packet { animation: none; }
-    .packet { opacity: 0.75; }
-  }
-  /* ── DEBUG PANEL (solo beta test) ── */
-  #debug-panel {
+.coffee-dismiss:hover { background: var(--bg-4); color: var(--text); }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 2px; }
+#debug-panel {
     display: none;
     width: 100%; max-width: 560px;
     margin: 14px auto 0; padding: 0 16px;
   }
-  .debug-box {
+.debug-box {
     background: #0a0e14; color: #e0e6ed;
     border: 2px solid #f59e0b;
     border-radius: var(--r);
@@ -663,50 +170,48 @@
     font-size: 11px; line-height: 1.6;
     max-height: 70vh; overflow-y: auto;
   }
-  .debug-box h3 {
+.debug-box h3 {
     color: #f59e0b; font-size: 13px; margin: 14px 0 6px;
     border-bottom: 1px solid #2a2f38; padding-bottom: 4px;
   }
-  .debug-box h3:first-child { margin-top: 0; }
-  .debug-file-block {
+.debug-box h3:first-child { margin-top: 0; }
+.debug-file-block {
     background: #131820; border-radius: 8px;
     padding: 10px 12px; margin-bottom: 10px;
     border-left: 3px solid #3b82f6;
   }
-  .debug-note {
+.debug-note {
     background: #131820; border-radius: 6px;
     padding: 8px 10px; margin-bottom: 6px;
     border-left: 3px solid #475569;
   }
-  .debug-note.unique-a { border-left-color: #3b82f6; }
-  .debug-note.unique-b { border-left-color: #f43f5e; }
-  .debug-note.conflict { border-left-color: #f59e0b; }
-  .debug-note.merged   { border-left-color: #22c55e; }
-  .debug-label {
+.debug-note.unique-a { border-left-color: #3b82f6; }
+.debug-note.unique-b { border-left-color: #f43f5e; }
+.debug-note.conflict { border-left-color: #f59e0b; }
+.debug-note.merged   { border-left-color: #22c55e; }
+.debug-label {
     display: inline-block; font-size: 9px; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.5px;
     padding: 1px 6px; border-radius: 10px; margin-bottom: 4px;
   }
-  .debug-label.a    { background: #1e3a5f; color: #7eb8f7; }
-  .debug-label.b    { background: #3a1020; color: #f7a0a8; }
-  .debug-label.conf { background: #3a2e10; color: #f7c97e; }
-  .debug-label.ok   { background: #0a2a18; color: #7ef7a8; }
-  .debug-guid { color: #64748a; font-size: 10px; }
-  .debug-title { color: #fff; font-weight: 700; margin: 4px 0 2px; }
-  .debug-content { color: #c0c8d2; white-space: pre-wrap; word-break: break-word; }
-  .debug-empty { color: #475569; font-style: italic; padding: 8px 0; }
-  .debug-close-btn {
+.debug-label.a    { background: #1e3a5f; color: #7eb8f7; }
+.debug-label.b    { background: #3a1020; color: #f7a0a8; }
+.debug-label.conf { background: #3a2e10; color: #f7c97e; }
+.debug-label.ok   { background: #0a2a18; color: #7ef7a8; }
+.debug-guid { color: #64748a; font-size: 10px; }
+.debug-title { color: #fff; font-weight: 700; margin: 4px 0 2px; }
+.debug-content { color: #c0c8d2; white-space: pre-wrap; word-break: break-word; }
+.debug-empty { color: #475569; font-style: italic; padding: 8px 0; }
+.debug-close-btn {
     background: #f59e0b; color: #000; border: none;
     border-radius: 8px; padding: 8px 16px; font-size: 12px;
     font-weight: 700; cursor: pointer; margin-top: 10px; width: 100%;
   }
-  .debug-stat-row {
+.debug-stat-row {
     display: flex; justify-content: space-between;
     padding: 3px 0; border-bottom: 1px dashed #1e242c;
   }
-
-  /* ── BUG REPORT ── */
-  .bug-fab {
+.bug-fab {
     position: fixed; bottom: 22px; right: 22px; z-index: 400;
     background: var(--bg-2); border: 1px solid var(--border-2);
     color: var(--text-3); font-size: 11px; border-radius: 20px;
@@ -714,57 +219,262 @@
     transition: all .2s; box-shadow: var(--shadow);
     display: flex; align-items: center; gap: 5px;
   }
-  .bug-fab:hover { color: var(--gold); border-color: var(--gold); background: var(--bg-3); }
-  #bug-overlay {
+.bug-fab:hover { color: var(--gold); border-color: var(--gold); background: var(--bg-3); }
+#bug-overlay {
     position: fixed; inset: 0; background: rgba(15,23,42,0.35);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     z-index: 999; display: none; align-items: center; justify-content: center;
     animation: fadeInOverlay 0.3s ease;
   }
-  #bug-overlay.open { display: flex; }
-  #bug-panel {
+#bug-overlay.open { display: flex; }
+#bug-panel {
     background: var(--bg-2); border: 1px solid var(--border-2);
     border-radius: 18px; padding: 24px;
     width: 100%; max-width: 480px; margin: 0 16px; max-height: 88vh; overflow-y: auto;
     position: relative; box-shadow: var(--shadow-lg);
     animation: slideUpPopup 0.35s cubic-bezier(0.34,1.56,0.64,1);
   }
-  .bug-hdr {
+.bug-hdr {
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: 12px; margin-bottom: 16px;
   }
-  .bug-title { font-size: 16px; font-weight: 700; color: var(--text); }
-  .bug-sub   { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-  .bug-close {
+.bug-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.bug-sub   { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+.bug-close {
     background: var(--bg-3); border: 1px solid var(--border);
     color: var(--text-2); font-size: 14px; cursor: pointer;
     width: 28px; height: 28px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; transition: all .15s;
   }
-  .bug-close:hover { background: var(--err-dim); color: var(--err); border-color: var(--err); }
-  .bug-label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
-  .bug-textarea {
+.bug-close:hover { background: var(--err-dim); color: var(--err); border-color: var(--err); }
+.bug-label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 500; }
+.bug-textarea {
     width: 100%; background: var(--bg); border: 1px solid var(--border-2);
     border-radius: var(--r-sm); color: var(--text); font-family: inherit;
     font-size: 13px; padding: 10px 12px; resize: vertical; outline: none;
     transition: border-color .15s; min-height: 100px;
   }
-  .bug-textarea:focus { border-color: var(--gold); }
-  .bug-textarea::placeholder { color: var(--text-3); }
-  .bug-diag-title {
+.bug-textarea:focus { border-color: var(--gold); }
+.bug-textarea::placeholder { color: var(--text-3); }
+.bug-diag-title {
     font-size: 11px; color: var(--text-3); margin: 12px 0 4px; font-weight: 600;
     text-transform: uppercase; letter-spacing: .5px;
   }
-  .bug-diag-box {
+.bug-diag-box {
     padding: 8px 10px; background: var(--bg);
     border: 1px solid var(--border); border-radius: var(--r-sm);
     font-size: 10px; color: var(--text-3); font-family: 'SF Mono','Consolas',monospace;
     white-space: pre-wrap; max-height: 110px; overflow-y: auto;
   }
-  .bug-footer {
+.bug-footer {
     font-size: 10px; color: var(--text-3); margin-top: 8px; text-align: center;
   }
+  /* ── v1.4.0 · "Pagina di libro": font inclusi nell'app (nessun caricamento esterno) ── */
+  @font-face { font-family:'Atkinson Hyperlegible'; font-weight:400; font-style:normal; font-display:swap;
+    src:url('lib/fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Atkinson Hyperlegible'; font-weight:700; font-style:normal; font-display:swap;
+    src:url('lib/fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family:'Source Serif 4'; font-weight:600; font-style:normal; font-display:swap;
+    src:url('lib/fonts/source-serif-4-latin-600-normal.woff2') format('woff2'); }
+
+  :root {
+    /* colori nuovi */
+    --ink:#172033; --muted:#4A566A; --line:#C9D1D9; --surface:#FFFFFF; --tint:#EAF0F7;
+    --accent:#1D4F91; --teal:#0B6B63; --teal-bg:#E3F2EF; --teal-ink:#07463F;
+    --amber-bg:#FFF1D6; --amber-ink:#6B3A00; --danger:#9B1C1C; --danger-bg:#FDECEC;
+    --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+    --sans:'Atkinson Hyperlegible','Segoe UI',system-ui,-apple-system,sans-serif;
+    /* nomi vecchi (usati da popup, debug e segnalazione) rimappati sui colori nuovi */
+    --bg:#F3F5F6; --bg-2:#FFFFFF; --bg-3:#EAF0F7; --bg-4:#D7E2F0;
+    --border:#C9D1D9; --border-2:#C9D1D9;
+    --gold:#1D4F91; --gold-2:#1D4F91; --gold-dim:#EAF0F7; --gold-glow:none;
+    --amber:#0B6B63; --paper:#172033;
+    --text:#172033; --text-2:#4A566A; --text-3:#4A566A;
+    --ok:#0B6B63; --ok-dim:#E3F2EF; --warn:#6B3A00; --warn-dim:#FFF1D6;
+    --err:#9B1C1C; --err-dim:#FDECEC;
+    --r:6px; --r-sm:6px; --r-xs:4px; --shadow:none; --shadow-lg:0 8px 30px rgba(23,32,51,.18);
+  }
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  html { height:100%; -webkit-text-size-adjust:100%; }
+  body { font-family:var(--sans); font-size:17px; line-height:1.5; background:var(--bg); color:var(--ink);
+    min-height:100%; display:flex; flex-direction:column; align-items:center; }
+  h1,h2,h3 { font-family:var(--serif); font-weight:600; color:var(--ink); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  button { font-family:inherit; }
+
+  /* intestazione */
+  .app-header { width:100%; background:var(--surface); border-bottom:1px solid var(--line);
+    padding:12px 16px; display:flex; align-items:center; gap:10px; }
+  .app-header-in { width:100%; max-width:640px; margin:0 auto; display:flex; align-items:center; gap:10px; }
+  .app-logo { width:38px; height:38px; border-radius:8px; background:var(--accent); color:#fff; flex:none;
+    font:600 22px/1 var(--serif); display:flex; align-items:center; justify-content:center; }
+  .app-title { font:600 21px/1.1 var(--serif); color:var(--ink); }
+  .app-subtitle { font-size:14px; line-height:1.3; color:var(--muted); }
+  .header-badge { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; line-height:1.2;
+    color:var(--teal); background:var(--teal-bg); padding:7px 10px; border-radius:99px; }
+  .header-badge svg { flex:none; }
+  .link-btn { background:none; border:none; color:var(--accent); font:700 16px/1.2 var(--sans); text-decoration:underline;
+    text-underline-offset:3px; cursor:pointer; min-height:44px; padding:0 8px; }
+  .link-btn:hover { color:#123766; }
+  #btn-debug { font-size:13px; font-weight:400; color:var(--muted); }
+
+  /* barra dei passi */
+  .steps-bar { width:100%; max-width:640px; margin:18px auto 0; padding:0 16px; display:flex; gap:8px; list-style:none; }
+  .step-item { flex:1; display:flex; align-items:center; gap:8px; padding:8px 0; border-top:4px solid var(--line); color:var(--muted); }
+  .step-item.active { border-top-color:var(--accent); color:var(--ink); }
+  .step-item.done { border-top-color:var(--teal); color:var(--teal-ink); }
+  .step-dot { width:26px; height:26px; flex:none; border-radius:99px; border:2px solid currentColor; font:700 14px/1 var(--sans);
+    display:flex; align-items:center; justify-content:center; }
+  .step-item.active .step-dot { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .step-item.done .step-dot { background:var(--teal); border-color:var(--teal); color:#fff; font-size:0; }
+  .step-item.done .step-dot::after { content:''; width:6px; height:11px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg) translate(-1px,-1px); }
+  .step-label { font-size:15px; font-weight:700; line-height:1.2; }
+
+  /* pagina */
+  .main-card { width:100%; max-width:640px; margin:0 auto; padding:20px 16px 8px; }
+  .screen { display:none; }
+  .screen.active { display:flex; flex-direction:column; gap:16px; }
+  .lead { font-size:17px; color:var(--muted); max-width:60ch; }
+  .small { font-size:15px; color:var(--muted); }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:18px; }
+  .stack { display:flex; flex-direction:column; gap:12px; }
+
+  /* pulsanti */
+  .btn { min-height:56px; width:100%; border-radius:6px; font:700 18px/1.2 var(--sans); padding:0 20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px; border:2px solid var(--accent); background:var(--accent); color:#fff; text-decoration:none; }
+  .btn:hover { background:#173F75; border-color:#173F75; }
+  .btn:disabled { background:#DDE3E9; border-color:#DDE3E9; color:#4A566A; cursor:not-allowed; }
+  .btn-ghost { background:transparent; color:var(--ink); border-color:var(--ink); }
+  .btn-ghost:hover { background:var(--tint); border-color:var(--ink); }
+  .btn-success { background:var(--accent); border-color:var(--accent); }
+  .btn-sm { min-height:48px; font-size:16px; }
+
+  /* scelta dei file */
+  .drop-zone { border:2px dashed var(--line); border-radius:6px; padding:18px; display:flex; flex-direction:column; gap:12px; text-align:center; background:var(--surface); }
+  .drop-zone.drag-over { border-color:var(--accent); background:var(--tint); }
+  .drop-hint { font-size:16px; color:var(--muted); }
+  .btn-pick { min-height:56px; border-radius:6px; font:700 18px/1.2 var(--sans); background:var(--accent); color:#fff; border:2px solid var(--accent);
+    display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; padding:0 20px; }
+  .btn-pick:hover { background:#173F75; }
+  .file-list { display:flex; flex-direction:column; gap:12px; }
+  .file-list:empty { display:none; }
+  .file-card { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:16px; display:flex; gap:14px; align-items:flex-start; }
+  .file-badge { flex:none; width:40px; height:40px; background:var(--ink); color:#fff; font:700 19px/1 var(--sans);
+    display:flex; align-items:center; justify-content:center; border-radius:4px; }
+  .file-badge.f2 { background:var(--teal); border-radius:99px; }
+  .file-badge.f3 { background:var(--accent); border-radius:4px; transform:rotate(45deg); }
+  .file-badge.f3 span { transform:rotate(-45deg); display:block; }
+  .file-badge.f4 { background:#6B3A00; border-radius:12px; }
+  .file-info { flex:1; min-width:0; }
+  .file-name { font:700 18px/1.3 var(--sans); color:var(--ink); overflow-wrap:anywhere; }
+  .file-meta { font-size:15px; line-height:1.4; color:var(--muted); margin-top:2px; }
+  .file-stats { font-size:16px; color:var(--ink); margin-top:6px; }
+  .file-remove { flex:none; min-height:44px; min-width:44px; background:transparent; border:none; color:var(--accent);
+    font:700 16px/1 var(--sans); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .file-card.loading .file-badge { opacity:.6; }
+  .file-loading-bar { display:none; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:14px 16px; }
+  .file-loading-header { display:flex; align-items:center; gap:10px; }
+  .file-loading-name { flex:1; min-width:0; font-weight:700; overflow-wrap:anywhere; }
+  .file-loading-pct { font-weight:700; color:var(--accent); }
+  .file-loading-stage { font-size:15px; color:var(--muted); margin-top:6px; }
+  .progress-wrap { height:10px; background:#DDE3E9; border-radius:99px; overflow:hidden; margin-top:10px; }
+  .progress-bar { height:100%; width:0; background:var(--accent); transition:width .25s; }
+  .progress-label { font-size:16px; color:var(--muted); margin-top:10px; text-align:center; }
+
+  .notice { border-radius:6px; padding:14px 16px; font-size:16px; line-height:1.5; background:var(--tint); color:var(--ink); }
+  .notice.warn { background:var(--amber-bg); color:var(--amber-ink); }
+  .notice.ok { background:var(--teal-bg); color:var(--teal-ink); font-weight:700; }
+
+  details.faq { background:var(--surface); border:1px solid var(--line); border-radius:6px; }
+  details.faq summary { cursor:pointer; list-style:none; padding:14px 16px; min-height:48px; font:700 17px/1.35 var(--sans); color:var(--ink);
+    display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  details.faq summary::-webkit-details-marker { display:none; }
+  details.faq summary::after { content:''; flex:none; width:9px; height:9px; border:solid var(--accent); border-width:0 2.5px 2.5px 0; transform:rotate(45deg); margin-top:-4px; }
+  details.faq[open] summary::after { transform:rotate(-135deg); margin-top:4px; }
+  details.faq .faq-a { padding:0 16px 16px; font-size:16px; color:var(--muted); }
+  .faq-a em { font-style:normal; font-weight:700; color:var(--ink); }
+
+  /* confronto */
+  .diff-table { display:grid; gap:6px 18px; align-items:baseline; font-size:17px; }
+  .diff-table b { font-weight:700; text-align:right; }
+  .diff-table .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .diff-title { font:700 16px/1.3 var(--sans); margin-bottom:8px; color:var(--ink); }
+  .conflict-item { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  #conflict-list { display:flex; flex-direction:column; gap:14px; }
+  .conflict-title { font:600 21px/1.25 var(--serif); overflow-wrap:anywhere; }
+  .conflict-ver { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:12px 14px; }
+  .conflict-ver-h { font:700 15px/1.4 var(--sans); color:var(--ink); }
+  .conflict-text { font:400 16px/1.5 var(--serif); font-family:var(--sans); color:var(--ink); margin-top:4px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .badge-new { display:inline-block; margin-left:8px; font:700 13px/1.2 var(--sans); background:var(--teal-bg); color:var(--teal-ink); padding:3px 8px; border-radius:99px; }
+  .conflict-q { font:700 16px/1.3 var(--sans); margin-top:4px; }
+  .conflict-actions { display:flex; flex-direction:column; gap:8px; }
+  .conflict-choice { display:flex; gap:12px; align-items:flex-start; text-align:left; width:100%; padding:14px; min-height:48px;
+    background:var(--surface); border:2px solid var(--line); border-radius:6px; cursor:pointer; color:var(--ink); font:400 16px/1.4 var(--sans); }
+  .conflict-choice::before { content:''; flex:none; width:22px; height:22px; margin-top:1px; border-radius:99px; border:2px solid var(--muted); background:#fff; }
+  .conflict-choice[aria-checked="true"] { border-color:var(--accent); background:var(--tint); }
+  .conflict-choice[aria-checked="true"]::before { border-color:var(--accent); background:radial-gradient(circle,var(--accent) 0 5px,#fff 6px); }
+  .conflict-choice b { display:block; font-weight:700; font-size:17px; }
+  .conflict-choice span { display:block; color:var(--muted); font-size:15px; }
+  .conflict-choice:hover { border-color:var(--accent); }
+  .btn-apply-all { min-height:48px; padding:0 16px; border-radius:6px; background:transparent; border:2px solid var(--ink); color:var(--ink);
+    font:700 16px/1.2 var(--sans); cursor:pointer; align-self:flex-start; }
+  .btn-apply-all:hover { background:var(--tint); }
+  .conflicts-head { display:flex; flex-direction:column; gap:10px; }
+
+  /* risultato */
+  .result-hero { display:flex; align-items:center; gap:14px; }
+  .result-icon { flex:none; width:48px; height:48px; border-radius:99px; background:var(--teal); display:flex; align-items:center; justify-content:center; }
+  .result-stats { display:flex; flex-direction:column; }
+  .result-stat { display:flex; align-items:baseline; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .result-stat-n { font:600 30px/1 var(--serif); color:var(--accent); min-width:48px; font-variant-numeric:tabular-nums; }
+  .result-stat-l { font-size:18px; color:var(--ink); }
+  .result-note { font-size:15px; color:var(--muted); margin-bottom:2px; }
+  #validation-badge { display:flex; flex-direction:column; gap:12px; }
+  .val-ok { background:var(--teal-bg); color:var(--teal-ink); border-radius:6px; padding:14px 16px; font:700 17px/1.4 var(--sans); }
+  .val-bad { background:var(--amber-bg); color:var(--amber-ink); border-radius:6px; padding:14px 16px; font:700 17px/1.4 var(--sans); }
+  .know { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:16px 18px; }
+  .know h2 { font-size:19px; margin-bottom:8px; }
+  .know ul { padding-left:20px; font-size:16px; display:flex; flex-direction:column; gap:6px; }
+  .restore { list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .restore li { display:flex; gap:12px; align-items:flex-start; font-size:17px; }
+  .restore .n { flex:none; width:30px; height:30px; border-radius:99px; background:var(--ink); color:#fff; font:700 15px/1 var(--sans); display:flex; align-items:center; justify-content:center; margin-top:-1px; }
+  h1.page { font-size:30px; line-height:1.15; }
+  h2.sec { font-size:21px; line-height:1.2; }
+
+  /* elaborazione */
+  .merging { text-align:center; padding:28px 4px 8px; display:flex; flex-direction:column; gap:10px; }
+  details.tech { background:var(--surface); border:1px solid var(--line); border-radius:6px; }
+  details.tech summary { cursor:pointer; padding:12px 16px; min-height:44px; font-size:15px; color:var(--muted); display:flex; align-items:center; }
+  details.tech .log-wrap { margin:0 12px 12px; }
+
+  /* aiuto */
+  .help-step { display:flex; gap:14px; align-items:flex-start; }
+  .help-step-n { flex:none; width:34px; height:34px; border-radius:99px; background:var(--ink); color:#fff; font:700 17px/1 var(--sans); display:flex; align-items:center; justify-content:center; }
+  .help-step-title { font:700 18px/1.3 var(--sans); }
+  .help-step-desc { font-size:16px; color:var(--muted); margin-top:2px; }
+  .help-step-desc em { font-style:normal; font-weight:700; color:var(--ink); }
+
+  /* piè di pagina */
+  .site-foot { width:100%; max-width:640px; margin:0 auto; padding:20px 16px 36px; display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; justify-content:center; color:var(--muted); font-size:14px; }
+  .site-foot .sep { color:var(--line); }
+  .site-foot .link-btn { font-size:15px; min-height:44px; }
+  .site-foot #app-version { color:var(--muted); font-size:14px; text-decoration:none; padding:0 6px; cursor:pointer; background:none; border:none; font-family:var(--sans); min-height:44px; }
+  .site-foot #app-version:hover { text-decoration:underline; color:var(--accent); }
+
+  /* segnalazione: ora è un link nel piè di pagina, non più un pulsante fluttuante */
+  .bug-fab { position:static; box-shadow:none; background:none; border:none; border-radius:0; color:var(--accent); font:700 15px/1.2 var(--sans);
+    text-decoration:underline; text-underline-offset:3px; min-height:44px; padding:0 8px; cursor:pointer; }
+  .bug-fab:hover { background:none; color:#123766; transform:none; }
+
+  @media (max-width:520px) {
+    .header-badge span { display:none; }
+    .header-badge { padding:7px; }
+    .app-subtitle { display:none; }
+    h1.page { font-size:27px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+
 </style>
 
 </head>
@@ -772,16 +482,20 @@
 
 <!-- HEADER -->
 <header class="app-header">
-  <div class="app-logo">📖</div>
-  <div>
-    <div class="app-title">UniNote</div>
-    <div class="app-subtitle">Unisci backup JW Library · dati in locale · <span id="app-version"></span></div>
+  <div class="app-header-in">
+    <div class="app-logo" aria-hidden="true">U</div>
+    <div>
+      <div class="app-title">UniNote</div>
+      <div class="app-subtitle">Unisci i backup di JW Library</div>
+    </div>
+    <div class="header-badge" title="I file restano sul tuo dispositivo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span>Dati sul tuo dispositivo</span>
+    </div>
+    <button class="link-btn" id="btn-debug" title="Debug (solo beta test)" type="button">Debug</button>
+    <button class="link-btn" id="btn-help" title="Come funziona" type="button">Aiuto</button>
   </div>
-  <div class="header-badge">🔒 Dati al sicuro</div>
-  <button class="btn-help" id="btn-debug" title="Debug (solo beta test)">🔧</button>
-  <button class="btn-help" id="btn-help" title="Aiuto">?</button>
 </header>
-
 <!-- DEBUG PANEL (solo beta test) -->
 <div id="debug-panel">
   <div class="debug-box" id="debug-content">
@@ -819,64 +533,26 @@
 </div>
 
 <!-- STEP INDICATOR -->
-<div class="steps-bar" id="steps-bar">
-  <div class="step-item active" data-step="0">
-    <div class="step-dot">1</div>
-    <div class="step-label">Carica</div>
-  </div>
-  <div class="step-item" data-step="1">
-    <div class="step-dot">2</div>
-    <div class="step-label">Confronta</div>
-  </div>
-  <div class="step-item" data-step="2">
-    <div class="step-dot">3</div>
-    <div class="step-label">Scarica</div>
-  </div>
-</div>
+<ol class="steps-bar" id="steps-bar" aria-label="Passi">
+  <li class="step-item active" data-step="0"><span class="step-dot">1</span><span class="step-label">Scegli i file</span></li>
+  <li class="step-item" data-step="1"><span class="step-dot">2</span><span class="step-label">Controlla</span></li>
+  <li class="step-item" data-step="2"><span class="step-dot">3</span><span class="step-label">Scarica</span></li>
+</ol>
 
 <!-- MAIN CONTENT -->
-<div class="main-card">
+<main class="main-card">
 
-  <!-- ═══ SCREEN 1: CARICA ═══ -->
+  <!-- ═══ SCHERMATA 1: SCEGLI I FILE ═══ -->
   <div class="screen active" id="screen-load">
+    <h1 class="page">Scegli i backup da unire</h1>
+    <p class="lead">Seleziona il file .jwlibrary di ogni dispositivo (iPhone, Android o Windows). UniNote crea un solo file con tutte le note e le sottolineature.</p>
 
-    <div class="section-title">File di backup</div>
-
-    <!-- FAQ in cima -->
-    <div class="faq-wrap" style="margin-top:0;margin-bottom:14px">
-      <div class="faq-item">
-        <div class="faq-q">📱 Usi JW Library su più dispositivi?</div>
-        <div class="faq-a">Le tue note e evidenziazioni sono divise tra telefono e tablet? <em>UniNote le unisce in un solo file</em>, senza perdere nulla.</div>
-      </div>
-      <div class="faq-item">
-        <div class="faq-q">🔄 Funziona tra iPhone, Android e Windows?</div>
-        <div class="faq-a">Sì! Il formato di backup è <em>identico su tutti i sistemi</em>. Puoi unire un backup iPhone con uno Android senza problemi.</div>
-      </div>
-    </div>
     <input type="file" id="file-input" accept=".jwlibrary" multiple="" aria-label="Seleziona file di backup JW Library" style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px;">
-
-    <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Seleziona o trascina file di backup JW Library">
-      <div class="sync-animation" aria-hidden="true">
-        <div class="sync-device sync-phone">📱</div>
-        <div class="sync-device sync-pc">💻</div>
-        <div class="sync-device sync-tablet"></div>
-        <span class="packet packet-in packet-phone">2</span>
-        <span class="packet packet-in packet-pc">1</span>
-        <span class="packet packet-in packet-tablet">3</span>
-        <div class="sync-hub"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzE0YjhhNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTUiIGZpbGw9InVybCgjYmcpIi8+CiAgPHBhdGggZD0iTTYwLDY0IEwxNDgsNjQgTDE0OCwyOTYgUTE0OCwzNjggMjU2LDM2OCBRMzY0LDM2OCAzNjQsMjk2IEwzNjQsNjQgTDQ1Miw2NCBMNDUyLDI5NiBRNDUyLDQyMiAyNTYsNDIyIFE2MCw0MjIgNjAsMjk2IFoiIGZpbGw9IndoaXRlIi8+CiAgPHJlY3QgeD0iMTc1IiB5PSIxOCIgd2lkdGg9IjU0IiBoZWlnaHQ9Ijg2IiByeD0iOSIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuMjIiIHRyYW5zZm9ybT0icm90YXRlKC0yMCAyMDIgNjEpIi8+CiAgPHJlY3QgeD0iMjEwIiB5PSIxMCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjkyIiByeD0iOSIgZmlsbD0id2hpdGUiIG9wYWNpdHk9IjAuNTAiIHRyYW5zZm9ybT0icm90YXRlKC03IDIzNyA1NikiLz4KICA8cmVjdCB4PSIyNTAiIHk9IjgiICB3aWR0aD0iNTQiIGhlaWdodD0iOTIiIHJ4PSI5IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC44MiIgdHJhbnNmb3JtPSJyb3RhdGUoIDcgMjc3IDU0KSIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iNDY2IiBmb250LWZhbWlseT0iSGVsdmV0aWNhIE5ldWUsSGVsdmV0aWNhLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNTQiIGZvbnQtd2VpZ2h0PSI4MDAiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBsZXR0ZXItc3BhY2luZz0iLTAuNSI+dW5pbm90ZTwvdGV4dD4KICA8dGV4dCB4PSIyNTYiIHk9IjQ5MyIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLEhlbHZldGljYSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuNjIpIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBsZXR0ZXItc3BhY2luZz0iMi4zIj5VTklTQ0UgSSBCQUNLVVAgREkgSldMSUJSQVJZPC90ZXh0Pgo8L3N2Zz4=" alt="UniNote" loading="eager"></div>
-        <span class="packet packet-out packet-out-phone">1+2+3</span>
-        <span class="packet packet-out packet-out-pc">1+2+3</span>
-        <span class="packet packet-out packet-out-tablet">1+2+3</span>
-      </div>
-      <div class="drop-title">Backup JW Library da unire</div>
-      <div class="drop-hint">Ogni dispositivo invia il suo backup: UniNote restituisce a tutti lo stesso file unificato (1+2+3).</div>
-      <div class="drop-ext">.JWLIBRARY</div>
-      <label class="btn-pick" id="btn-pick" for="file-input">
-        📁 &nbsp;Seleziona file…
-      </label>
+    <div class="drop-zone" id="drop-zone" role="group" aria-label="Scelta dei file di backup">
+      <label class="btn-pick" id="btn-pick" for="file-input" tabindex="0">Scegli i file</label>
+      <div class="drop-hint">oppure trascina qui i file</div>
     </div>
 
-    <!-- BARRA CARICAMENTO FILE -->
     <div class="file-loading-bar" id="file-loading-bar">
       <div class="file-loading-header">
         <div class="spinner"></div>
@@ -889,169 +565,127 @@
       <div class="file-loading-stage" id="file-loading-stage">Avvio…</div>
     </div>
 
+    <h2 class="sec" id="files-heading" style="display:none">File scelti</h2>
     <div class="file-list" id="file-list"></div>
+    <div class="notice" id="min-notice" style="display:none">Scegli almeno 2 file per continuare.</div>
 
-    <div class="notice info" id="min-notice" style="display:none">
-      ℹ️ Aggiungi almeno 2 file per continuare.
-    </div>
+    <button class="btn" id="btn-to-compare" disabled="">Continua: confronta i file</button>
+    <button class="btn btn-ghost btn-sm" id="btn-clear" style="display:none">Togli tutti i file</button>
+    <p class="small">Niente viene inviato a server: l’unione avviene qui, sul tuo dispositivo.</p>
 
-    <button class="btn btn-primary" id="btn-to-compare" disabled="">
-      Confronta i file →
-    </button>
-    <button class="btn btn-ghost" id="btn-clear" style="display:none">
-      Rimuovi tutti
-    </button>
-
-    <div class="notice info" style="margin-top:16px">
-      🔒 I tuoi file non vengono mai inviati a nessun server.<br>
-      Tutto il processo avviene direttamente sul tuo dispositivo.
+    <div class="stack" style="margin-top:8px">
+      <details class="faq">
+        <summary>Uso JW Library su più dispositivi: a cosa serve UniNote?</summary>
+        <div class="faq-a">Se le note e le sottolineature sono divise tra telefono e tablet, <em>UniNote le unisce in un solo file</em>, senza perdere nulla.</div>
+      </details>
+      <details class="faq">
+        <summary>Funziona tra iPhone, Android e Windows?</summary>
+        <div class="faq-a">Sì. Il formato di backup è <em>lo stesso su tutti i sistemi</em>: puoi unire un backup iPhone con uno Android.</div>
+      </details>
     </div>
   </div>
 
-  <!-- ═══ SCREEN 2: CONFRONTA ═══ -->
+  <!-- ═══ SCHERMATA 2: CONTROLLA ═══ -->
   <div class="screen" id="screen-compare">
+    <h1 class="page">Controlla le differenze</h1>
+    <p class="lead" id="compare-lead"></p>
 
-    <div class="section-title">Riepilogo contenuti</div>
-    <div class="diff-summary" id="diff-summary">
-      <!-- generato da JS -->
+    <div class="card">
+      <div class="diff-title">Cosa c’è nei file</div>
+      <div class="diff-table" id="diff-summary"></div>
     </div>
 
-    <div id="conflicts-wrap" style="display:none">
-      <div class="section-title" style="color: #f7c97e">
-        ⚠️ Conflitti da risolvere
-        <span id="conflict-count" style="background:#3a2010;padding:2px 8px;border-radius:20px;font-size:10px;margin-left:6px;color:#f7a07e"></span>
+    <div id="conflicts-wrap" class="stack" style="display:none">
+      <div class="conflicts-head">
+        <h2 class="sec">Note da controllare (<span id="conflict-count"></span>)</h2>
+        <button class="btn-apply-all" id="btn-apply-all-merge" type="button">Unisci il testo in tutte le note</button>
       </div>
-      <div class="notice warn" style="margin-top:0;margin-bottom:10px">
-        Queste note esistono su entrambi i dispositivi con contenuto diverso. Scegli cosa fare con ciascuna.
-      </div>
-      <button class="btn-apply-all" id="btn-apply-all-merge" type="button">
-        🔗 Unisci testo in tutti i conflitti
-      </button>
       <div id="conflict-list"></div>
     </div>
+    <div id="no-conflicts-notice" class="notice ok" style="display:none">Non ci sono differenze da risolvere. Puoi unire i file.</div>
 
-    <div id="no-conflicts-notice" class="notice ok" style="display:none">
-      ✅ Nessun conflitto rilevato. Puoi procedere direttamente all'unione.
-    </div>
-
-    <button class="btn btn-primary" id="btn-merge">
-      ✦ Unisci e scarica
-    </button>
-    <button class="btn btn-ghost" id="btn-back-load">
-      ← Torna ai file
-    </button>
+    <button class="btn" id="btn-merge">Unisci i file</button>
+    <button class="btn btn-ghost" id="btn-back-load">Indietro</button>
   </div>
 
-  <!-- ═══ SCREEN 3: ELABORAZIONE ═══ -->
+  <!-- ═══ SCHERMATA 3: ELABORAZIONE ═══ -->
   <div class="screen" id="screen-merging">
-    <div style="text-align:center;padding:40px 20px">
-      <div style="font-size:48px;margin-bottom:16px">⚙️</div>
-      <div style="font-family:Georgia,serif;font-size:20px;color:var(--paper);margin-bottom:8px">
-        Unione in corso…
-      </div>
+    <div class="merging">
+      <h1 class="page">Sto unendo i file…</h1>
+      <p class="lead" style="margin:0 auto">Può richiedere un minuto con file grandi. Non chiudere la pagina.</p>
       <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
       <div class="progress-label" id="progress-label" role="status" aria-live="polite">Avvio…</div>
     </div>
-    <div class="log-wrap" id="log-wrap" role="log" aria-live="polite" aria-label="Log operazioni"><div class="log-entry info"><span class="log-time">16:52:02</span><span class="log-msg">Motore SQLite pronto</span></div></div>
+    <details class="tech">
+      <summary>Dettagli tecnici</summary>
+      <div class="log-wrap" id="log-wrap" role="log" aria-live="polite" aria-label="Log operazioni"></div>
+    </details>
   </div>
 
-  <!-- ═══ SCREEN 4: RISULTATO ═══ -->
+  <!-- ═══ SCHERMATA 4: RISULTATO ═══ -->
   <div class="screen" id="screen-result">
-
     <div class="result-hero">
-      <span class="result-icon">✅</span>
-      <div class="result-title">Unione completata!</div>
-      <div class="result-sub">Il file è pronto da ripristinare in JW Library</div>
+      <div class="result-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div>
+        <h1 class="page">Unione completata</h1>
+        <div class="small">Il file è pronto da ripristinare in JW Library.</div>
+      </div>
+    </div>
+    <div>
+      <div class="result-note">Aggiunto al file unito dagli altri backup:</div>
       <div class="result-stats" id="result-stats"></div>
     </div>
+    <div id="validation-badge" style="display:none"></div>
 
-    <div id="validation-badge" style="display:none;margin-bottom:10px"></div>
+    <button class="btn" id="btn-download">Scarica il file unito</button>
 
-    <button class="btn btn-success" id="btn-download">
-      ⬇ Scarica il file unito
-    </button>
+    <div class="notice warn"><b>Prima di ripristinare:</b> il ripristino sostituisce i dati nel dispositivo. Fai un nuovo backup del dispositivo e conserva i file originali finché non hai controllato il risultato.</div>
 
-    <div class="notice info" style="margin-top:14px">
-      <div>
-        <strong>Come ripristinare in JW Library:</strong><br>
-        Apri JW Library → icona Nuvola ☁️ → <em>Ripristina backup</em> → seleziona il file scaricato
-      </div>
-    </div>
-    <div class="notice warn" style="margin-top:10px">
-      <div>
-        <strong>⚠️ Attenzione:</strong> il ripristino <em>sostituisce</em> i dati presenti nel dispositivo con quelli del file unito.
-        Prima di ripristinare crea un nuovo backup del dispositivo e conserva i file originali finché non hai controllato il risultato.
-      </div>
-    </div>
-
-    <button class="btn btn-ghost" id="btn-restart">
-      Nuova unione
-    </button>
+    <h2 class="sec">Come ripristinare in JW Library</h2>
+    <ol class="restore">
+      <li><span class="n">1</span><span>Apri JW Library e tocca l’icona della nuvola.</span></li>
+      <li><span class="n">2</span><span>Scegli «Ripristina backup».</span></li>
+      <li><span class="n">3</span><span>Seleziona il file che hai appena scaricato.</span></li>
+    </ol>
+    <button class="btn btn-ghost" id="btn-restart">Nuova unione</button>
   </div>
 
-  <!-- ═══ SCREEN AIUTO ═══ -->
+  <!-- ═══ SCHERMATA AIUTO ═══ -->
   <div class="screen" id="screen-help">
-    <div class="help-section-title">Come usare UniNote</div>
+    <h1 class="page">Come funziona</h1>
+    <div class="help-step"><div class="help-step-n">1</div><div>
+      <div class="help-step-title">Crea il backup su ogni dispositivo</div>
+      <div class="help-step-desc">In JW Library tocca l’icona della <em>nuvola</em>, poi <em>Crea backup</em>, e salva il file .jwlibrary. Fallo su tutti i dispositivi da unire.</div></div></div>
+    <div class="help-step"><div class="help-step-n">2</div><div>
+      <div class="help-step-title">Scegli i file in UniNote</div>
+      <div class="help-step-desc">Torna qui e tocca <em>Scegli i file</em>. Ne servono almeno 2. Vedrai quante note, sottolineature e segnalibri ha ciascuno.</div></div></div>
+    <div class="help-step"><div class="help-step-n">3</div><div>
+      <div class="help-step-title">Controlla le differenze</div>
+      <div class="help-step-desc">Se la stessa nota è diversa nei due file, UniNote te la mostra. Puoi tenere una versione, <em>tenerle tutte e due</em> (scelta predefinita) o <em>unire i testi</em> in una sola nota.</div></div></div>
+    <div class="help-step"><div class="help-step-n">4</div><div>
+      <div class="help-step-title">Unisci e scarica</div>
+      <div class="help-step-desc">Tocca <em>Unisci i file</em>, poi <em>Scarica il file unito</em>. Il file contiene il lavoro di tutti i dispositivi, senza duplicati.</div></div></div>
+    <div class="help-step"><div class="help-step-n">5</div><div>
+      <div class="help-step-title">Ripristina in JW Library</div>
+      <div class="help-step-desc">Tocca la <em>nuvola</em>, poi <em>Ripristina backup</em> e scegli il file scaricato. Il ripristino <em>sostituisce</em> i dati del dispositivo: prima fai un nuovo backup e conserva i file originali.</div></div></div>
 
-    <div class="help-step">
-      <div class="help-step-n">1</div>
-      <div class="help-step-text">
-        <div class="help-step-title">Crea il backup su ogni dispositivo</div>
-        <div class="help-step-desc">Apri JW Library → icona <em>☁️ Nuvola</em> → <em>Crea backup</em> → salva il file <em>.jwlibrary</em>. Fallo su tutti i dispositivi che vuoi sincronizzare.</div>
-      </div>
+    <h2 class="sec">Domande frequenti</h2>
+    <div class="stack">
+      <details class="faq"><summary>I miei file vengono caricati su internet?</summary>
+        <div class="faq-a">No. UniNote funziona <em>interamente sul tuo dispositivo</em>: i file non escono mai dal browser.</div></details>
+      <details class="faq"><summary>Posso perdere dei dati?</summary>
+        <div class="faq-a">UniNote non modifica mai i file originali: crea sempre <em>un nuovo file separato</em>. I tuoi backup restano intatti.</div></details>
     </div>
-
-    <div class="help-step">
-      <div class="help-step-n">2</div>
-      <div class="help-step-text">
-        <div class="help-step-title">Carica i file in UniNote</div>
-        <div class="help-step-desc">Torna qui e tocca <em>Seleziona file…</em> Carica almeno 2 file .jwlibrary. Vedrai subito quante note, evidenziazioni e segnalibri ha ciascuno.</div>
-      </div>
-    </div>
-
-    <div class="help-step">
-      <div class="help-step-n">3</div>
-      <div class="help-step-text">
-        <div class="help-step-title">Confronta e risolvi i conflitti</div>
-        <div class="help-step-desc">Se la stessa nota è stata modificata su due dispositivi diversi, UniNote te la mostra. Puoi scegliere: <em>tieni A, tieni B, tieni entrambe</em> o <em>unisci il testo</em>.</div>
-      </div>
-    </div>
-
-    <div class="help-step">
-      <div class="help-step-n">4</div>
-      <div class="help-step-text">
-        <div class="help-step-title">Unisci e scarica</div>
-        <div class="help-step-desc">Tocca <em>Unisci e scarica</em>. UniNote crea un file unico completo, senza duplicati, con tutto il meglio di ogni dispositivo.</div>
-      </div>
-    </div>
-
-    <div class="help-step">
-      <div class="help-step-n">5</div>
-      <div class="help-step-text">
-        <div class="help-step-title">Ripristina in JW Library</div>
-        <div class="help-step-desc">Apri JW Library → icona <em>☁️ Nuvola</em> → <em>Ripristina backup</em> → seleziona il file scaricato. Fatto!<br><strong>Attenzione:</strong> il ripristino sostituisce i dati del dispositivo: prima fai un nuovo backup e conserva i file originali.</div>
-      </div>
-    </div>
-
-    <div class="help-section-title">Domande frequenti</div>
-
-    <div class="faq-item" style="margin-bottom:8px">
-      <div class="faq-q">🔒 I miei file vengono caricati su internet?</div>
-      <div class="faq-a">No. UniNote funziona <em>interamente sul tuo dispositivo</em>. I tuoi dati non escono mai dal browser.</div>
-    </div>
-    <div class="faq-item" style="margin-bottom:8px">
-      <div class="faq-q">📱 Funziona tra iPhone, Android e Windows?</div>
-      <div class="faq-a">Sì! Il formato .jwlibrary è <em>identico su tutti i sistemi</em>. Puoi unire backup di dispositivi diversi senza problemi.</div>
-    </div>
-    <div class="faq-item" style="margin-bottom:20px">
-      <div class="faq-q">⚠️ Posso perdere dati?</div>
-      <div class="faq-a">UniNote non modifica mai i file originali. Crea sempre un <em>nuovo file separato</em>. I tuoi backup restano intatti.</div>
-    </div>
-
-    <button class="btn btn-ghost" id="btn-back-help">← Torna all'app</button>
+    <button class="btn btn-ghost" id="btn-back-help">Torna all’app</button>
   </div>
 
-</div><!-- end main-card -->
+</main>
+
+<footer class="site-foot">
+  <button class="link-btn" id="foot-help" type="button">Come funziona</button><span class="sep" aria-hidden="true">·</span>
+  <button class="bug-fab" id="btn-bug-open" type="button">Segnala un problema</button><span class="sep" aria-hidden="true">·</span>
+  <button id="app-version" type="button"></button>
+</footer>
 
 <!-- POPUP DONAZIONE KO-FI -->
 <div id="coffee-overlay" style="display:none">
@@ -1070,6 +704,14 @@
   <div id="changelog-popup">
     <button class="coffee-dismiss" id="changelog-dismiss" title="Chiudi">✕</button>
     <div class="changelog-title">📋 Novità di UniNote</div>
+
+    <div class="changelog-ver">v1.4.0 <span>2 dicembre 2026</span></div>
+    <ul class="changelog-list">
+      <li>Nuova grafica: testi più grandi e leggibili, contrasti più forti, un solo pulsante principale per schermata</li>
+      <li>Schermata di controllo più chiara: per ogni nota diversa vedi le due versioni e scegli cosa tenere (predefinito: tenere tutte e due)</li>
+      <li>Risultato più semplice: numeri chiari, avvisi in un riquadro “Da sapere” e tre passi per ripristinare in JW Library</li>
+      <li>I caratteri sono inclusi nell'app: nessun collegamento a siti esterni. L'unione dei file non è cambiata</li>
+    </ul>
 
     <div class="changelog-ver">v1.3.3 <span>2 dicembre 2026</span></div>
     <ul class="changelog-list">
@@ -1143,7 +785,6 @@
   </div>
 </div>
 
-<button class="bug-fab" id="btn-bug-open">🐛 Segnala problema</button>
 
 <script>
 window.addEventListener('error', function(e) {
@@ -1161,8 +802,8 @@ window.addEventListener('unhandledrejection', function(e) {
 
 // ── STATO ───────────────────────────────────────────────
 // Versione app: aggiornare a ogni modifica per riconoscere quale build è online
-const APP_VERSION = 'v1.3.3 · 02/12/2026';
-document.getElementById('app-version').textContent = APP_VERSION;
+const APP_VERSION = 'v1.4.0 · 02/12/2026';
+document.getElementById('app-version').textContent = 'Versione ' + APP_VERSION;
 document.getElementById('app-version').title = 'Novità di questa versione';
 console.log('[UniNote] ' + APP_VERSION);
 
@@ -1420,6 +1061,8 @@ function removeFile(idx) {
   updateLoadUI();
 }
 
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
 function renderFileCard(idx, { loading }) {
   const list = $('file-list');
   // rimuovi vecchia card con stesso idx se esiste
@@ -1430,30 +1073,28 @@ function renderFileCard(idx, { loading }) {
   const div = document.createElement('div');
   div.className = 'file-card' + (loading ? ' loading' : '');
   div.dataset.idx = idx;
+  const badge = `<div class="file-badge f${(idx % 4) + 1}" aria-hidden="true"><span>${idx + 1}</span></div>`;
 
   if (loading) {
     div.innerHTML = `
-      <div class="file-icon">📄</div>
+      ${badge}
       <div class="file-info">
-        <div class="file-name">${escHtml(f.name)}</div>
-        <div class="file-meta">Analisi in corso…</div>
+        <div class="file-name">File ${idx + 1} · ${escHtml(f.name)}</div>
+        <div class="file-meta">Lettura in corso…</div>
       </div>
       <div class="spinner"></div>`;
   } else {
     const i = f.info;
+    const parts = [plural(i.notes, 'nota', 'note'), plural(i.highlights, 'sottolineatura', 'sottolineature'), plural(i.bookmarks, 'segnalibro', 'segnalibri')];
+    if (i.tags > 0) parts.push(plural(i.tags, 'etichetta', 'etichette'));
     div.innerHTML = `
-      <div class="file-icon">📗</div>
+      ${badge}
       <div class="file-info">
-        <div class="file-name">${escHtml(f.name)}</div>
+        <div class="file-name">File ${idx + 1} · ${escHtml(f.name)}</div>
         <div class="file-meta">Backup del ${escHtml(i.date)}</div>
-        <div class="file-stats">
-          <span class="stat-pill notes">📝 ${i.notes} note</span>
-          <span class="stat-pill hl">🖍 ${i.highlights} evid.</span>
-          <span class="stat-pill bk">🔖 ${i.bookmarks} segn.</span>
-          ${i.tags > 0 ? `<span class="stat-pill tag">🏷 ${i.tags} tag</span>` : ''}
-        </div>
+        <div class="file-stats">${parts.join(' · ')}</div>
       </div>
-      <button class="file-remove" data-remove="${idx}" title="Rimuovi">✕</button>`;
+      <button type="button" class="file-remove" data-remove="${idx}" aria-label="Togli il file ${escHtml(f.name)}">Togli</button>`;
   }
   list.appendChild(div);
 }
@@ -1473,6 +1114,8 @@ function updateLoadUI() {
   $('btn-to-compare').disabled = n < 2;
   $('btn-clear').style.display = n > 0 ? '' : 'none';
   $('min-notice').style.display = n === 1 ? '' : 'none';
+  $('files-heading').style.display = state.files.length > 0 ? '' : 'none';
+  $('files-heading').textContent = 'File scelti (' + state.files.length + ')';
 }
 
 $('btn-clear').addEventListener('click', () => {
@@ -1493,31 +1136,18 @@ $('btn-to-compare').addEventListener('click', () => {
 $('btn-back-load').addEventListener('click', () => showScreen('screen-load'));
 
 function buildCompare() {
-  // Diff summary
+  // Riepilogo: una colonna per file
   const fs = state.files;
-  let html = `
-    <div class="diff-row">
-      <div class="diff-label" style="color:var(--paper);font-weight:600">Tipo</div>
-      ${fs.map((f,i)=>`<div class="diff-badge ${i===0?'a':'b'}" style="min-width:60px">${escHtml(truncate(f.name,12))}</div>`).join('')}
-      <div class="diff-badge new">Totale unico</div>
-    </div>`;
-
-  const types = [
-    ['📝 Note', 'notes'], ['🖍 Evidenziazioni', 'highlights'],
-    ['🔖 Segnalibri', 'bookmarks'], ['🏷 Tag', 'tags']
-  ];
-
+  const el = $('diff-summary');
+  el.style.gridTemplateColumns = `1fr repeat(${fs.length}, auto)`;
+  let html = '<span></span>' + fs.map((f, i) => `<b>File ${i + 1}</b>`).join('');
+  const types = [['Note', 'notes'], ['Sottolineature', 'highlights'], ['Segnalibri', 'bookmarks'], ['Etichette', 'tags']];
   for (const [label, key] of types) {
-    const counts = fs.map(f => f.info[key] || 0);
-    const max = Math.max(...counts);
-    html += `
-      <div class="diff-row">
-        <div class="diff-label">${label}</div>
-        ${counts.map((c,i) => `<div class="diff-badge ${i===0?'a':'b'}">${c}</div>`).join('')}
-        <div class="diff-badge new">~${max}</div>
-      </div>`;
+    html += `<span>${label}</span>` + fs.map(f => `<span class="num">${f.info[key] || 0}</span>`).join('');
   }
-  $('diff-summary').innerHTML = html;
+  html += `<span class="small" style="grid-column:1/-1;margin-top:6px">` +
+    fs.map((f, i) => `File ${i + 1}: ${escHtml(truncate(f.name, 40))}`).join('<br>') + `</span>`;
+  el.innerHTML = html;
 
   // Conflitti (analisi note con stesso GUID ma testo diverso)
   state.conflicts = findConflicts();
@@ -1527,10 +1157,14 @@ function buildCompare() {
     $('conflicts-wrap').style.display = '';
     $('no-conflicts-notice').style.display = 'none';
     $('conflict-count').textContent = state.conflicts.length;
+    const nc = state.conflicts.length;
+    $('compare-lead').textContent = (nc === 1 ? '1 nota è diversa' : nc + ' note sono diverse') +
+      ' nei file. Per ognuna scegli cosa tenere. Se non scegli, vengono tenute tutte e due le versioni: non si perde nulla.';
     renderConflicts();
   } else {
     $('conflicts-wrap').style.display = 'none';
     $('no-conflicts-notice').style.display = '';
+    $('compare-lead').textContent = 'Le note dei file non si contraddicono: puoi unirli senza scelte da fare.';
   }
 }
 
@@ -1843,74 +1477,66 @@ function fmtNoteDate(iso) {
   } catch(e) { return iso; }
 }
 
+function conflictFileLabel(v) {
+  return v.fileIndices.map(i => 'File ' + (i + 1)).join(' e ');
+}
+
 function renderConflicts() {
   const list = $('conflict-list');
   list.innerHTML = '';
   state.conflicts.forEach((c, i) => {
     const div = document.createElement('div');
     div.className = 'conflict-item';
+    const isNewest = (v, vi) => !!v.lm && c.variants.every((o, oi) => oi === vi || (o.lm || '') < v.lm);
 
-    // Pannelli varianti (uno per versione distinta)
-    const sidesHtml = c.variants.map((v, vi) => {
-      const sideClass = vi === 0 ? 'side-a' : vi === 1 ? 'side-b' : 'side-c';
-      // Mostra nomi file abbreviati (max 2)
-      const fnames = v.fileNames.slice(0, 2).map(n => truncate(n, 20)).join(', ')
-                   + (v.fileNames.length > 2 ? ` +${v.fileNames.length - 2}` : '');
-      return `<div class="conflict-side ${sideClass}">
-        <div class="conflict-side-label">📄 ${escHtml(fnames)}${v.lm ? ' · modificata ' + escHtml(fmtNoteDate(v.lm)) : ''}${(v.lm && c.variants.every((o, oi) => oi === vi || (o.lm || '') < v.lm)) ? ' ⭐ più recente' : ''}</div>
-        <div class="conflict-text">${escHtml((v.content||'').slice(0,200))}</div>
+    // Le versioni a confronto
+    const versions = c.variants.map((v, vi) => {
+      const txt = (v.content || '');
+      return `<div class="conflict-ver">
+        <div class="conflict-ver-h">Versione nel ${escHtml(conflictFileLabel(v))}${v.lm ? ' · modificata ' + escHtml(fmtNoteDate(v.lm)) : ''}${isNewest(v, vi) ? '<span class="badge-new">più recente</span>' : ''}</div>
+        <div class="conflict-text">${escHtml(txt.slice(0, 200))}${txt.length > 200 ? '…' : ''}</div>
       </div>`;
     }).join('');
 
-    // Pulsanti "Tieni" uno per variante + Entrambe + Unisci
-    const keepBtns = c.variants.map((v, vi) => {
-      const sel = c.chosen === vi ? (vi === 0 ? 'selected-A' : 'selected-B') : '';
-      const fname = truncate(v.fileNames[0] || `File ${vi+1}`, 16);
-      return `<button type="button" class="conflict-choice ${sel}" data-ci="${i}" data-choice="${vi}">✔ ${escHtml(fname)}</button>`;
-    }).join('');
-
-    const selBoth  = c.chosen === 'BOTH'  ? 'selected-BOTH' : '';
-    const selMerge = c.chosen === 'MERGE' ? 'selected-BOTH' : '';
+    // Le scelte (una sola attiva)
+    const opt = (choice, title, sub, checked) =>
+      `<button type="button" role="radio" aria-checked="${checked ? 'true' : 'false'}" class="conflict-choice" data-ci="${i}" data-choice="${choice}"><div><b>${title}</b><span>${sub}</span></div></button>`;
+    const n = c.variants.length;
+    let opts = opt('BOTH', 'Tieni tutte e due (consigliato)',
+                   `Nel file restano ${n} note separate. Non si perde nulla.`, c.chosen === 'BOTH');
+    c.variants.forEach((v, vi) => {
+      opts += opt(vi, `Tieni solo la versione del ${escHtml(conflictFileLabel(v))}`,
+                  `${isNewest(v, vi) ? 'È la più recente. ' : ''}Le altre versioni non vengono inserite.`, c.chosen === vi);
+    });
+    opts += opt('MERGE', 'Unisci i testi in una sola nota',
+                'Una nota con i testi uno dopo l’altro. Poi puoi sistemarla in JW Library.', c.chosen === 'MERGE');
 
     div.innerHTML = `
-      <div class="conflict-header">
-        <span class="conflict-tag">CONFLITTO${c.variants.length > 2 ? ' ×'+c.variants.length : ''}</span>
-        <span class="conflict-ref">${escHtml(c.title || 'Nota senza titolo')}</span>
-      </div>
-      <div class="conflict-body">${sidesHtml}</div>
-      <div class="conflict-actions">
-        ${keepBtns}
-        <button type="button" class="conflict-choice ${selBoth}"  data-ci="${i}" data-choice="BOTH">📋 Tutte</button>
-        <button type="button" class="conflict-choice ${selMerge}" data-ci="${i}" data-choice="MERGE">🔗 Unisci</button>
-      </div>`;
+      <h3 class="conflict-title">Nota «${escHtml(c.title || 'senza titolo')}»</h3>
+      ${versions}
+      <div class="conflict-q" id="cq${i}">Cosa vuoi tenere?</div>
+      <div class="conflict-actions" role="radiogroup" aria-labelledby="cq${i}">${opts}</div>`;
     list.appendChild(div);
   });
 }
 
 $('conflict-list').addEventListener('click', e => {
-  const btn = e.target.closest('[data-choice]');
-  if (!btn || !btn.dataset.choice) return;
-  if (btn.classList.contains('conflict-side')) return;
+  const btn = e.target.closest('.conflict-choice');
+  if (!btn || btn.dataset.choice === undefined) return;
   const ci = parseInt(btn.dataset.ci);
   const raw = btn.dataset.choice;
   // choice è un indice numerico (variante) oppure 'BOTH'|'MERGE'
   const choice = (raw === 'BOTH' || raw === 'MERGE') ? raw : parseInt(raw);
   state.conflicts[ci].chosen = choice;
-  const item = btn.closest('.conflict-item');
-  item.querySelectorAll('.conflict-choice').forEach(s => s.className = 'conflict-choice');
-  const cls = (choice === 'BOTH' || choice === 'MERGE') ? 'selected-BOTH'
-            : choice === 0 ? 'selected-A' : 'selected-B';
-  btn.classList.add(cls);
+  btn.closest('.conflict-item').querySelectorAll('.conflict-choice')
+    .forEach(b => b.setAttribute('aria-checked', b === btn ? 'true' : 'false'));
 });
 
 $('btn-apply-all-merge').addEventListener('click', () => {
-  // Imposta MERGE su tutti i conflitti
+  // Imposta MERGE su tutti i conflitti e aggiorna la selezione a schermo
   state.conflicts.forEach(c => c.chosen = 'MERGE');
-  // Aggiorna UI — tutti i pulsanti "Unisci" diventano selezionati
-  document.querySelectorAll('.conflict-choice').forEach(btn => {
-    btn.className = 'conflict-choice';
-    if (btn.dataset.choice === 'MERGE') btn.classList.add('selected-BOTH');
-  });
+  document.querySelectorAll('.conflict-choice').forEach(b =>
+    b.setAttribute('aria-checked', b.dataset.choice === 'MERGE' ? 'true' : 'false'));
 });
 
 // ── STEP 3: MERGE ────────────────────────────────────────
@@ -3310,35 +2936,24 @@ async function validateMergedOutput(bytes) {
 // ── RISULTATO ────────────────────────────────────────────
 function showResult() {
   const s = state.stats;
-  $('result-stats').innerHTML = `
-    <div class="result-stat">
-      <div class="result-stat-n">${s.notes}</div>
-      <div class="result-stat-l">Note aggiunte</div>
-    </div>
-    <div class="result-stat">
-      <div class="result-stat-n">${s.highlights}</div>
-      <div class="result-stat-l">Evidenziazioni</div>
-    </div>
-    <div class="result-stat">
-      <div class="result-stat-n">${s.bookmarks}</div>
-      <div class="result-stat-l">Segnalibri</div>
-    </div>
-    <div class="result-stat">
-      <div class="result-stat-n">${s.tags + s.other}</div>
-      <div class="result-stat-l">Tag e altri</div>
-    </div>`;
-  // Badge validazione
+  const row = (n, l) => `<div class="result-stat"><div class="result-stat-n">${n}</div><div class="result-stat-l">${l}</div></div>`;
+  $('result-stats').innerHTML =
+    row(s.notes, s.notes === 1 ? 'nota' : 'note') +
+    row(s.highlights, s.highlights === 1 ? 'sottolineatura' : 'sottolineature') +
+    row(s.bookmarks, s.bookmarks === 1 ? 'segnalibro' : 'segnalibri') +
+    row(s.tags + s.other, 'etichette e altri elementi');
+  // Controllo finale
   const v = state.validation;
   const vEl = $('validation-badge');
   if (vEl && v) {
+    const li = a => (a || []).map(w => `<li>${escHtml(w)}</li>`).join('');
     if (v.ok) {
-      const nt = (v.notices || []).map(w => `<li>${escHtml(w)}</li>`).join('');
-      vEl.innerHTML = '<span class="badge-ok">✅ File verificato — nessun dato perso</span>' +
-        (nt ? `<ul class="val-warnings" style="margin-top:8px">${nt}</ul>` : '');
+      const nt = li(v.notices);
+      vEl.innerHTML = '<div class="val-ok">Controllo finale superato: nessun dato è andato perso.</div>' +
+        (nt ? `<div class="know"><h2>Da sapere</h2><ul>${nt}</ul></div>` : '');
     } else {
-      const msgs = v.warnings.map(w => `<li>${escHtml(w)}</li>`).join('');
-      const nt2 = (v.notices || []).map(w => `<li>${escHtml(w)}</li>`).join('');
-      vEl.innerHTML = `<span class="badge-warn">⚠️ Avvisi sul file generato</span><ul class="val-warnings">${msgs}${nt2}</ul>`;
+      vEl.innerHTML = '<div class="val-bad">Il controllo finale ha trovato qualcosa da guardare. Leggi gli avvisi prima di ripristinare.</div>' +
+        `<div class="know"><h2>Avvisi</h2><ul>${li(v.warnings)}${li(v.notices)}</ul></div>`;
     }
     vEl.style.display = '';
   }
@@ -3477,6 +3092,7 @@ $('btn-help').addEventListener('click', () => {
   showScreen('screen-help');
   $('steps-bar').style.opacity = '0.3';
 });
+$('foot-help').addEventListener('click', () => $('btn-help').click());
 $('btn-back-help').addEventListener('click', () => {
   showScreen(screenBeforeHelp);
   $('steps-bar').style.opacity = '';
