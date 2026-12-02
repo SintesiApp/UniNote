@@ -18,8 +18,7 @@
   document.currentScript.parentNode.insertBefore(l,document.currentScript);
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com/">
+<script src="lib/jszip.min.js"></script>
 <style>
   :root {
     --bg:         #f8fafc;
@@ -978,6 +977,12 @@
         Apri JW Library → icona Nuvola ☁️ → <em>Ripristina backup</em> → seleziona il file scaricato
       </div>
     </div>
+    <div class="notice warn" style="margin-top:10px">
+      <div>
+        <strong>⚠️ Attenzione:</strong> il ripristino <em>sostituisce</em> i dati presenti nel dispositivo con quelli del file unito.
+        Prima di ripristinare crea un nuovo backup del dispositivo e conserva i file originali finché non hai controllato il risultato.
+      </div>
+    </div>
 
     <button class="btn btn-ghost" id="btn-restart">
       Nuova unione
@@ -1024,7 +1029,7 @@
       <div class="help-step-n">5</div>
       <div class="help-step-text">
         <div class="help-step-title">Ripristina in JW Library</div>
-        <div class="help-step-desc">Apri JW Library → icona <em>☁️ Nuvola</em> → <em>Ripristina backup</em> → seleziona il file scaricato. Fatto!</div>
+        <div class="help-step-desc">Apri JW Library → icona <em>☁️ Nuvola</em> → <em>Ripristina backup</em> → seleziona il file scaricato. Fatto!<br><strong>Attenzione:</strong> il ripristino sostituisce i dati del dispositivo: prima fai un nuovo backup e conserva i file originali.</div>
       </div>
     </div>
 
@@ -1066,6 +1071,24 @@
     <button class="coffee-dismiss" id="changelog-dismiss" title="Chiudi">✕</button>
     <div class="changelog-title">📋 Novità di UniNote</div>
 
+    <div class="changelog-ver">v1.3.3 <span>2 dicembre 2026</span></div>
+    <ul class="changelog-list">
+      <li>Segnalibri, campi di testo e collegamenti delle note con la stessa data: vince il backup più recente, non il primo file. Colore delle evidenziazioni: vince la data della nota collegata, se c'è, altrimenti quella del backup</li>
+      <li>Se due backup hanno la stessa data, resta il primo e la cosa viene segnalata nel riepilogo finale</li>
+    </ul>
+
+    <div class="changelog-ver">v1.3.2 <span>2 dicembre 2026</span></div>
+    <ul class="changelog-list">
+      <li>Sicurezza: librerie incluse nell'app (nessun caricamento da siti esterni) e protezioni del browser più rigide</li>
+      <li>Playlist: i marker (segnalibri temporali) restano collegati all'elemento giusto</li>
+      <li>Risolto: con backup di versioni diverse di JW Library non viene più scritto testo spurio (es. “Extra”) nei campi</li>
+      <li>Evidenziazioni registrate su pubblicazioni diverse tra i file: ora vengono tenute in entrambe le pubblicazioni (prima se ne sceglieva una)</li>
+      <li>Risolto: tag con lo stesso nome ma tipo diverso (note / playlist) non vengono più confusi</li>
+      <li>Note diverse con lo stesso codice: predefinito “Tieni entrambe”, una sola copia per versione</li>
+      <li>Risolto: caricando più file di cui uno non valido, l'app non si blocca più</li>
+      <li>Le righe rifiutate dal database ora sono segnalate, non contate come duplicati</li>
+      <li>Avviso: il ripristino in JW Library sostituisce i dati del dispositivo — fai prima un nuovo backup</li>
+    </ul>
     <div class="changelog-ver">v1.3.0 <span>2 dicembre 2026</span></div>
     <ul class="changelog-list">
       <li>Pulsante "Segnala problema" — apre il client email con diagnostica pre-compilata</li>
@@ -1138,7 +1161,7 @@ window.addEventListener('unhandledrejection', function(e) {
 
 // ── STATO ───────────────────────────────────────────────
 // Versione app: aggiornare a ogni modifica per riconoscere quale build è online
-const APP_VERSION = 'v1.3.0 · 02/12/2026';
+const APP_VERSION = 'v1.3.3 · 02/12/2026';
 document.getElementById('app-version').textContent = APP_VERSION;
 document.getElementById('app-version').title = 'Novità di questa versione';
 console.log('[UniNote] ' + APP_VERSION);
@@ -1167,10 +1190,10 @@ const state = {
 // ── SQL.JS INIT ──────────────────────────────────────────
 let sqlReady = false;
 const sqlScript = document.createElement('script');
-sqlScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js';
+sqlScript.src = 'lib/sql-wasm.js';
 sqlScript.onload = () => {
   initSqlJs({
-    locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}`
+    locateFile: f => `lib/${f}`
   }).then(SQL => {
     state.SQL = SQL;
     sqlReady = true;
@@ -1284,9 +1307,9 @@ async function addFile(file) {
 
   showFileLoading(file.name);
 
-  const idx = state.files.length;
-  state.files.push({ file, name: file.name, info: null });
-  renderFileCard(idx, { loading: true });
+  const entry = { file, name: file.name, info: null };
+  state.files.push(entry);
+  renderFileCard(state.files.indexOf(entry), { loading: true });
 
   try {
     // Fase 1: lettura file con progress reale (0–40%)
@@ -1310,18 +1333,22 @@ async function addFile(file) {
     ]);
 
     const manifest = JSON.parse(manifestStr || '{}');
+    // v1.3.3: data del backup (serve a decidere quale file è il più recente nei casi senza data propria)
+    entry.stamp = (manifest.userDataBackup && manifest.userDataBackup.lastModifiedDate) || manifest.creationDate
+      || (file.lastModified ? new Date(file.lastModified).toISOString() : '');
 
     // Fase 4: analisi SQLite (80–100%)
     updateFileLoading(82, 'Analisi database…');
     const info = await getDbInfoFast(dbBytes, manifest);
 
     updateFileLoading(100, '✓ File analizzato');
-    state.files[idx] = { file, name: file.name, info, zip, dbBytes };
-    renderFileCard(idx, { loading: false });
+    entry.info = info; entry.zip = zip; entry.dbBytes = dbBytes;
+    renderFileCard(state.files.indexOf(entry), { loading: false });
     hideFileLoading();
   } catch(e) {
     try {
-      state.files.splice(idx, 1);
+      const k = state.files.indexOf(entry);
+      if (k >= 0) state.files.splice(k, 1);
       renderAllCards();
     } catch(_) {}
     hideFileLoading();
@@ -1418,7 +1445,7 @@ function renderFileCard(idx, { loading }) {
       <div class="file-icon">📗</div>
       <div class="file-info">
         <div class="file-name">${escHtml(f.name)}</div>
-        <div class="file-meta">Backup del ${i.date}</div>
+        <div class="file-meta">Backup del ${escHtml(i.date)}</div>
         <div class="file-stats">
           <span class="stat-pill notes">📝 ${i.notes} note</span>
           <span class="stat-pill hl">🖍 ${i.highlights} evid.</span>
@@ -1456,6 +1483,9 @@ $('btn-clear').addEventListener('click', () => {
 
 // ── STEP 2: CONFRONTA ────────────────────────────────────
 $('btn-to-compare').addEventListener('click', () => {
+  // difesa: scarta eventuali file non analizzati (in caricamento o falliti)
+  state.files = state.files.filter(f => f.info && f.dbBytes);
+  if (state.files.length < 2) { alert('Servono almeno 2 file validi.'); renderAllCards(); return; }
   buildCompare();
   showScreen('screen-compare');
 });
@@ -1468,7 +1498,7 @@ function buildCompare() {
   let html = `
     <div class="diff-row">
       <div class="diff-label" style="color:var(--paper);font-weight:600">Tipo</div>
-      ${fs.map((f,i)=>`<div class="diff-badge ${i===0?'a':'b'}" style="min-width:60px">${truncate(f.name,12)}</div>`).join('')}
+      ${fs.map((f,i)=>`<div class="diff-badge ${i===0?'a':'b'}" style="min-width:60px">${escHtml(truncate(f.name,12))}</div>`).join('')}
       <div class="diff-badge new">Totale unico</div>
     </div>`;
 
@@ -1558,14 +1588,20 @@ function findConflicts() {
       // Ordina: prima la variante del file 0 (base), poi le altre in ordine di primo fileIndex
       varArr.sort((a, b) => a.fileIndices[0] - b.fileIndices[0]);
       // Versione predefinita: quella modificata per ultima (a parità, la prima)
+      // v1.3.3: a parità di data della nota vince il backup più recente (non il primo file)
+      const vStamp = v => v.fileIndices.reduce((m, fi) => (stampOf(fi) > m ? stampOf(fi) : m), '');
       let bestIdx = 0;
-      varArr.forEach((v, i) => { if ((v.lm || '') > (varArr[bestIdx].lm || '')) bestIdx = i; });
+      varArr.forEach((v, i) => {
+        const b = varArr[bestIdx];
+        if ((v.lm || '') > (b.lm || '') || ((v.lm || '') === (b.lm || '') && vStamp(v) > vStamp(b))) bestIdx = i;
+      });
       const conflict = {
         guid,
         title: varArr[0].title || varArr.find(v => v.title)?.title || 'Nota senza titolo',
         variants: varArr,   // [{ title, content, fileIndices, fileNames }]
-        chosen: bestIdx,    // indice in variants: predefinito = versione più recente
-        defaultChosen: bestIdx
+        chosen: 'BOTH',     // v1.3.2: predefinito = tieni entrambe (nessuna versione si perde)
+        defaultChosen: 'BOTH',
+        newestIdx: bestIdx  // versione più recente (mostrata con ⭐ e usata dal pulsante 'Più recente')
       };
       // Compat backward: c.a = variants[0], c.b = variants[1]
       Object.defineProperty(conflict, 'a', { get: () => conflict.variants[0] });
@@ -1898,22 +1934,35 @@ async function runMerge() {
     const db = new state.SQL.Database(baseBytes);
 
     setProgress(20, 'Preparazione database…');
-    log('info', `File base: ${state.files[0].name}`);
+    log('info', 'File base: file 1');
 
     const baseTables = {};
     db.exec("SELECT name FROM sqlite_master WHERE type='table'")
       .flatMap(r => r.values.map(v => v[0]))
       .forEach(t => baseTables[t.toLowerCase()] = t);
 
-    const stats = { notes:0, highlights:0, bookmarks:0, tags:0, other:0, skipped:0 };
-    mergeReport = { markColor: [], markPub: new Set() };
+    const stats = { notes:0, highlights:0, bookmarks:0, tags:0, other:0, skipped:0, rejected:0 };
+    mergeErrors = [];
+    (state.conflicts || []).forEach(c => { c._copied = new Set(); });
+    mergeReport = { markColor: [], markPub: new Set(), markCopies: 0, newer: {}, ties: 0, noteLinks: 0 };
+    rowStamp = new Map();
+    // data di partenza di ogni evidenziazione del file base (nota collegata, altrimenti backup), fissata
+    // PRIMA dell'unione: le note unite dopo non devono cambiarla
+    try {
+      const umT = findTableCI(db, 'usermark');
+      if (umT) {
+        const base0 = stampOf(0);
+        db.exec(`SELECT "UserMarkGuid", "UserMarkId" FROM "${umT}"`).flatMap(r => r.values)
+          .forEach(([g, id]) => rowStamp.set('usermark|' + g, noteStampOf(db, id) || base0));
+      }
+    } catch (e) {}
     const step = 60 / (state.files.length - 1);
 
     for (let fi = 1; fi < state.files.length; fi++) {
       setProgress(20 + step * fi, `Unione file ${fi+1}/${state.files.length}…`);
-      log('info', `Elaboro: ${state.files[fi].name}`);
+      log('info', `Elaboro: file ${fi + 1}`);
       const srcDb = new state.SQL.Database(state.files[fi].dbBytes);
-      currentPlaylistMap = null; currentPlaylistMatched = new Set();
+      currentPlaylistMap = null; currentPlaylistMatched = new Set(); currentMarkerMap = new Map();
       currentBaseHadMedia = new Set(); currentBaseHadLoc = new Set();
       const srcTables = {};
       srcDb.exec("SELECT name FROM sqlite_master WHERE type='table'")
@@ -1933,9 +1982,12 @@ async function runMerge() {
         // le loro FK vengono rimappate lì e gli item devono già esistere nel base
         independentmedia: 6,
         playlistitem: 7,
+        playlistitemmarker: 7.5,   // dopo gli item (serve la mappa degli id), prima delle mappe dei marker
         tagmap: 8, notetagmap: 8,
         playlistitemlocationmap: 9,
         playlistitemindependentmediamap: 9,
+        playlistitemmarkerbibleversemap: 9.5,
+        playlistitemmarkerparagraphmap: 9.5,
         inputfield: 10,
       };
       const sortedTables = Object.entries(srcTables).sort(([a], [b]) => {
@@ -1981,6 +2033,7 @@ async function runMerge() {
     log('ok', `Segnalibri: ${stats.bookmarks}`);
     log('ok', `Tag: ${stats.tags}`);
     log('info', `Duplicati ignorati: ${stats.skipped}`);
+    if (stats.rejected) log('warn', `Righe RIFIUTATE dal database: ${stats.rejected} (non sono duplicati: controlla la validazione)`);
 
     // Aggiorna LastModified
     const lmTable = baseTables['lastmodified'];
@@ -2084,9 +2137,155 @@ async function runMerge() {
 // ── Stato condiviso del merge in corso (azzerato a ogni unione / file sorgente) ──
 let currentPlaylistMap = null;            // PlaylistItemId sorgente → base
 let currentPlaylistMatched = new Set();   // id base abbinati a un elemento del file sorgente
+let currentMarkerMap = new Map();         // PlaylistItemMarkerId sorgente → base (v1.3.1)
 let currentBaseHadMedia = new Set();      // id base che avevano già file collegati
 let currentBaseHadLoc = new Set();        // id base che avevano già collegamenti a pubblicazioni
-let mergeReport = { markColor: [], markPub: new Set() };
+let mergeReport = { markColor: [], markPub: new Set(), markCopies: 0, newer: {}, ties: 0, noteLinks: 0 };
+
+// ── v1.3.3: "vince il più recente" anche dove la tabella non ha una data ──
+// Segnalibri, campi di testo e colore delle evidenziazioni non hanno una data propria:
+// si usa la data del backup (manifest). A parità di data resta il valore del primo file e viene segnalato.
+let rowStamp = new Map();   // riga → data del backup da cui proviene il valore ora presente nel risultato
+function stampOf(i) {
+  const raw = state.files[i] && state.files[i].stamp;
+  if (!raw) return '';
+  const d = new Date(raw);
+  return isNaN(d) ? '' : d.toISOString();
+}
+// Data dell'ultima modifica delle note collegate a un'evidenziazione (ISO, '' se non ce ne sono)
+function noteStampOf(db, userMarkId) {
+  try {
+    const t = findTableCI(db, 'note'); if (!t || userMarkId == null) return '';
+    const r = db.exec(`SELECT MAX("LastModified") FROM "${t}" WHERE "UserMarkId" = ?`, [userMarkId]);
+    const v = r.length ? r[0].values[0][0] : null;
+    if (!v) return '';
+    const d = new Date(v); return isNaN(d) ? '' : d.toISOString();
+  } catch (e) { return ''; }
+}
+function currentRowStamp(key) { return rowStamp.has(key) ? rowStamp.get(key) : stampOf(0); }
+
+// Se la riga esiste già nel risultato con valori diversi, tiene quella del backup più recente.
+// Ritorna { differs, replaced, tie }.
+function preferNewer(baseDb, baseTOrig, tl, colNames, keyCols, pkCol, mappedObj, srcFileIndex, keyVal, srcDb) {
+  const out = { differs: false, replaced: false, tie: false };
+  let upd, extraSel = null;
+  if (/bookmark/.test(tl)) upd = colNames.filter(c => c !== pkCol && !keyCols.includes(c));
+  else if (tl === 'inputfield') upd = colNames.filter(c => !keyCols.includes(c));
+  else if (tl === 'usermark' || tl === 'userhighlight') {
+    upd = colNames.filter(c => /^(colorindex|styleindex)$/i.test(c));
+    extraSel = colNames.find(c => /^locationid$/i.test(c));
+  } else return out;
+  if (!upd.length) return out;
+  const where = keyCols.map(c => `"${c}" IS ?`).join(' AND ');
+  const kv = keyCols.map(c => mappedObj[c] ?? null);
+  let cur;
+  try {
+    const sel = upd.map(c => `"${c}"`).concat(extraSel ? [`"${extraSel}"`] : []).join(', ');
+    const r = baseDb.exec(`SELECT ${sel} FROM "${baseTOrig}" WHERE ${where}`, kv);
+    cur = r.length && r[0].values.length ? r[0].values[0] : null;
+  } catch (e) { return out; }
+  if (!cur) return out;
+  // evidenziazione registrata su un'altra pubblicazione: la gestisce skipResolver (si tengono entrambe)
+  if (extraSel && (cur[upd.length] ?? null) !== (mappedObj[extraSel] ?? null)) return out;
+  out.differs = upd.some((c, i) => (cur[i] ?? null) !== (mappedObj[c] ?? null));
+  const rk = tl + '|' + keyVal;
+  let cs = currentRowStamp(rk), ss = stampOf(srcFileIndex);
+  if (extraSel) {
+    // evidenziazioni: se hanno una nota collegata conta la data della nota, altrimenti quella del backup
+    ss = (srcDb && noteStampOf(srcDb, mappedObj[pkCol])) || ss;
+    if (!rowStamp.has(rk)) {
+      try {
+        const g = keyCols[0];
+        const r = baseDb.exec(`SELECT "${pkCol}" FROM "${baseTOrig}" WHERE "${g}" = ?`, [mappedObj[g]]);
+        if (r.length) cs = noteStampOf(baseDb, r[0].values[0][0]) || cs;
+      } catch (e) {}
+    }
+  }
+  if (!out.differs) {
+    // stesso valore ma da un backup/nota più recente: la data della riga avanza (serve se un terzo file è in disaccordo)
+    if (ss > cs) rowStamp.set(rk, ss);
+    return out;
+  }
+  if (ss > cs) {
+    try {
+      baseDb.run(`UPDATE "${baseTOrig}" SET ${upd.map(c => `"${c}" = ?`).join(', ')} WHERE ${where}`,
+        [...upd.map(c => mappedObj[c] ?? null), ...kv]);
+      rowStamp.set(rk, ss);
+      out.replaced = true;
+      mergeReport.newer[tl] = (mergeReport.newer[tl] || 0) + 1;
+    } catch (e) { mergeErrors.push({ kind: 'reject', msg: `Aggiornamento non riuscito in ${baseTOrig}: ${e.message}` }); }
+  } else if (ss === cs) {
+    out.tie = true;
+    mergeReport.ties++;
+  }
+  return out;
+}
+
+// ── v1.3.1: helper di sicurezza per il merge ─────────────
+let mergeErrors = [];   // inserimenti rifiutati / differenze di schema (mostrati nella validazione)
+
+// SELECT sul file sorgente usando SOLO le colonne del base: se al sorgente manca una colonna
+// si usa il valore di default del base (o NULL). Evita che SQLite scriva il NOME della colonna
+// come testo (es. "Extra") quando l'identificatore non esiste.
+function srcSelectSQL(baseDb, baseTOrig, srcDb, srcTOrig, colNames) {
+  const srcInfo = srcDb.exec(`PRAGMA table_info("${srcTOrig}")`)[0]?.values || [];
+  const srcSet = new Set(srcInfo.map(v => String(v[1]).toLowerCase()));
+  const baseInfo = baseDb.exec(`PRAGMA table_info("${baseTOrig}")`)[0]?.values || [];
+  const baseSet = new Set(baseInfo.map(v => String(v[1]).toLowerCase()));
+  const dflt = new Map(baseInfo.map(v => [String(v[1]).toLowerCase(), v[4]]));
+  const missing = [];
+  const exprs = colNames.map(c => {
+    if (srcSet.has(c.toLowerCase())) return `"${c}"`;
+    missing.push(c);
+    const d = dflt.get(c.toLowerCase());
+    return (d != null ? `(${d})` : 'NULL') + ` AS "${c}"`;
+  });
+  const extra = [...srcSet].filter(c => !baseSet.has(c));
+  if (missing.length || extra.length) {
+    const msg = `Schema diverso nella tabella ${baseTOrig}` +
+      (missing.length ? ` — colonne assenti nel file sorgente (uso il valore predefinito): ${missing.join(', ')}` : '') +
+      (extra.length ? ` — colonne del sorgente ignorate perché assenti nel base: ${extra.join(', ')}` : '');
+    if (!mergeErrors.some(e => e.kind === 'schema' && e.msg === msg)) mergeErrors.push({ kind: 'schema', msg });
+    log('warn', msg);
+  }
+  return `SELECT ${exprs.join(', ')} FROM "${srcTOrig}"`;
+}
+
+// INSERT OR IGNORE controllato: distingue "inserita" da "rifiutata" (vincolo violato / errore).
+// Ritorna true solo se la riga è davvero entrata nel database.
+function execInsert(baseDb, table, colStr, placeholders, values, stats) {
+  try {
+    baseDb.run(`INSERT OR IGNORE INTO "${table}" (${colStr}) VALUES (${placeholders})`, values);
+    if (baseDb.getRowsModified() === 0) {
+      stats.rejected = (stats.rejected || 0) + 1;
+      if (mergeErrors.filter(e => e.kind === 'reject').length < 20)
+        mergeErrors.push({ kind: 'reject', msg: `Riga rifiutata dal database in ${table} (vincolo violato)` });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    stats.rejected = (stats.rejected || 0) + 1;
+    if (mergeErrors.filter(x => x.kind === 'reject').length < 20)
+      mergeErrors.push({ kind: 'reject', msg: `Errore inserendo in ${table}: ${e.message}` });
+    return false;
+  }
+}
+
+// GUID deterministico (stesso input → stesso GUID): le copie delle evidenziazioni create su
+// due computer diversi dallo stesso materiale restano identiche e non si duplicano ai merge successivi.
+function deterministicGuid(str) {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0; i < str.length; i++) {
+    const k = str.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067); h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);  h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067); h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213); h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  const hex = n => (n >>> 0).toString(16).padStart(8, '0');
+  const a = hex(h1) + hex(h2) + hex(h3) + hex(h4);
+  return `${a.slice(0,8)}-${a.slice(8,12)}-4${a.slice(13,16)}-${'89ab'[parseInt(a[16],16)&3]}${a.slice(17,20)}-${a.slice(20,32)}`;
+}
 
 function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, srcFileIndex) {
   // Ottieni colonne
@@ -2105,6 +2304,12 @@ function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, sr
   // PlaylistItem: abbinamento uno a uno (etichetta + tagli + miniatura), vedi mergePlaylistItems
   if (tl === 'playlistitem') {
     mergePlaylistItems(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol, stats);
+    return;
+  }
+
+  // PlaylistItemMarker: segnalibri temporali dentro un elemento playlist (v1.3.1)
+  if (tl === 'playlistitemmarker') {
+    mergePlaylistMarkers(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol, stats);
     return;
   }
 
@@ -2135,6 +2340,7 @@ function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, sr
       skipResolver = (() => {
         // Mappa lazy: costruita al primo conflitto
         let baseGuidToLocId = null;
+        let markCopyKeys = null;
         let locIdIsBook = null;
         let locIdToKey = null;
         let conflicts = 0;
@@ -2166,32 +2372,61 @@ function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, sr
                 .forEach(row => locIdToKey.set(row[0], row.slice(1).join('|')));
             } catch(e) {}
           }
-          // Stessa GUID, LocationId diversa tra file → possibile mancata sincronizzazione
-          const majorityKey = state.locationMajority ? state.locationMajority.get(guid) : null;
+          // Stessa evidenziazione (GUID) registrata su pubblicazioni diverse (v1.3.1):
+          // si TIENE IN ENTRAMBE. L'originale resta dov'è nel file base; per l'altra
+          // pubblicazione si crea una copia (nuovo GUID) con gli stessi intervalli e colore.
           mergeReport.markPub.add(guid);
-          let shouldUpdate;
-          if (majorityKey != null) {
-            // Voto di maggioranza calcolato su TUTTI i file caricati (pre-scan)
-            const srcMatches  = locIdToKey.get(srcLocId)  === majorityKey;
-            const baseMatches = locIdToKey.get(baseLocId) === majorityKey;
-            shouldUpdate = srcMatches && !baseMatches;
-          } else {
-            // Pareggio o dato insufficiente: regola di fallback (biblica su rivista)
-            const srcIsBook  = locIdIsBook.get(srcLocId)  ?? false;
-            const baseIsBook = locIdIsBook.get(baseLocId) ?? false;
-            shouldUpdate = srcIsBook && !baseIsBook;
-          }
-          if (shouldUpdate) {
-            try {
-              baseDb.run(`UPDATE "${baseTOrig}" SET "${locCol}"=? WHERE "${guidCol}"=?`,
-                [srcLocId, guid]);
-              baseGuidToLocId.set(guid, srcLocId);
-              locIdIsBook.set(srcLocId, true);
-              conflicts++;
-              if (conflicts === 1)
-                log('warn', `Conflitto pubblicazione UserMark: alcune evidenziazioni puntavano a pubblicazioni diverse tra i file. Risolto in automatico (maggioranza tra i file, o versione biblica in caso di pareggio).`);
-            } catch(e) {}
-          }
+          try {
+            const rngOf = (db, umId) => {
+              const t = findTableCI(db, 'blockrange'); if (!t) return '';
+              const r = db.exec(`SELECT BlockType, Identifier, StartToken, EndToken FROM "${t}" WHERE UserMarkId = ${Number(umId)} ORDER BY BlockType, Identifier, StartToken, EndToken`);
+              return r.length ? r[0].values.map(v => v.join(',')).join(';') : '';
+            };
+            const colorCol = colNames.find(c => /^colorindex$/i.test(c));
+            if (!markCopyKeys) {
+              markCopyKeys = new Set();
+              const bt = findTableCI(baseDb, 'blockrange');
+              const rr = bt ? baseDb.exec(`SELECT UserMarkId, BlockType, Identifier, StartToken, EndToken FROM "${bt}" ORDER BY UserMarkId, BlockType, Identifier, StartToken, EndToken`) : [];
+              const byMark = new Map();
+              (rr.length ? rr[0].values : []).forEach(v => { const k = v[0]; if (!byMark.has(k)) byMark.set(k, []); byMark.get(k).push(v.slice(1).join(',')); });
+              const pkC = pkCol;
+              baseDb.exec(`SELECT "${pkC}", "${locCol}"${colorCol ? `, "${colorCol}"` : ''} FROM "${baseTOrig}"`).flatMap(r => r.values)
+                .forEach(v => markCopyKeys.add(`${v[1]}|${colorCol ? v[2] : ''}|${(byMark.get(v[0]) || []).join(';')}`));
+            }
+            const srcRng = rngOf(srcDb, mappedObj[pkCol]);
+            const key = `${srcLocId}|${colorCol ? mappedObj[colorCol] : ''}|${srcRng}`;
+            const newGuid = deterministicGuid(guid + '|' + (locIdToKey.get(srcLocId) || srcLocId));
+            const copyExists = baseDb.exec(`SELECT 1 FROM "${baseTOrig}" WHERE "${guidCol}" = ?`, [newGuid]).length > 0;
+            if (copyExists) {
+              // la copia per questa pubblicazione c'è già (creata da un altro file): vale la regola del più recente
+              preferNewer(baseDb, baseTOrig, tl, colNames, [guidCol], pkCol, { ...mappedObj, [guidCol]: newGuid }, srcFileIndex, newGuid, srcDb);
+            } else if (!markCopyKeys.has(key)) {
+              const obj = { ...mappedObj, [guidCol]: newGuid, [pkCol]: 0 };
+              const vals = remapPK(baseDb, baseTOrig, colNames, pkCol, obj);
+              const ph = colNames.map(() => '?').join(', ');
+              const cs = colNames.map(c => `"${c}"`).join(', ');
+              if (execInsert(baseDb, baseTOrig, cs, ph, vals, stats)) {
+                const newId = vals[colNames.indexOf(pkCol)];
+                const bt = findTableCI(baseDb, 'blockrange'), st = findTableCI(srcDb, 'blockrange');
+                if (bt && st) {
+                  const bcols = (baseDb.exec(`PRAGMA table_info("${bt}")`)[0]?.values || []).map(v => ({ n: v[1], pk: v[5] }));
+                  const scols = new Set((srcDb.exec(`PRAGMA table_info("${st}")`)[0]?.values || []).map(v => String(v[1]).toLowerCase()));
+                  const umc = bcols.find(c => /^usermarkid$/i.test(c.n)).n;
+                  const ins = bcols.filter(c => !c.pk);
+                  const sel = ins.map(c => c.n === umc ? 'NULL' : (scols.has(c.n.toLowerCase()) ? `"${c.n}"` : 'NULL')).join(', ');
+                  const rows = srcDb.exec(`SELECT ${sel} FROM "${st}" WHERE "${umc}" = ${Number(mappedObj[pkCol])}`);
+                  (rows.length ? rows[0].values : []).forEach(rv => {
+                    const vv = ins.map((c, k) => c.n === umc ? newId : rv[k]);
+                    execInsert(baseDb, bt, ins.map(c => `"${c.n}"`).join(', '), ins.map(() => '?').join(', '), vv, stats);
+                  });
+                }
+                markCopyKeys.add(key);
+                rowStamp.set(tl + '|' + newGuid, noteStampOf(srcDb, mappedObj[pkCol]) || stampOf(srcFileIndex));
+                mergeReport.markCopies = (mergeReport.markCopies || 0) + 1;
+                stats.highlights++;
+              }
+            }
+          } catch(e) { mergeErrors.push({ kind: 'reject', msg: 'Copia evidenziazione non riuscita: ' + e.message }); stats.rejected++; }
         };
       })();
     }
@@ -2279,6 +2514,16 @@ function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, sr
     rowFilter = rowObj => !(currentPlaylistMatched.has(rowObj[plCol]) && currentBaseHadMedia.has(rowObj[plCol]));
   }
 
+  if (tl === 'playlistitemmarkerbibleversemap' || tl === 'playlistitemmarkerparagraphmap') {
+    // MarkerId sorgente → base; le righe di marker non abbinati si scartano (mai attaccarle a un marker sbagliato)
+    const mkCol = colNames.find(c => /^playlistitemmarkerid$/i.test(c));
+    rowTransform = rowObj => {
+      const m = currentMarkerMap.get(rowObj[mkCol]);
+      return m === undefined ? { ...rowObj, [mkCol]: null } : { ...rowObj, [mkCol]: m };
+    };
+    rowFilter = rowObj => rowObj[mkCol] != null;
+  }
+
   if (tl === 'bookmark' || tl === 'userbookmark') {
     // LocationId → Location
     const locMap = buildLocationIdMap(baseDb, srcDb);
@@ -2300,6 +2545,48 @@ function mergeTable(baseDb, srcDb, baseTOrig, srcTOrig, tl, stats, conflicts, sr
   } else {
     mergeByFingerprint(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol, tl, stats, rowTransform, rowFilter);
   }
+}
+
+// PlaylistItemMarker: ogni marker appartiene a un PlaylistItem. L'id dell'item cambia tra
+// i file, quindi va tradotto con la mappa costruita da mergePlaylistItems; i marker uguali
+// (stesso item + inizio + durata + etichetta) non si duplicano. Costruisce currentMarkerMap
+// per le tabelle collegate (versetti/paragrafi).
+function mergePlaylistMarkers(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol, stats) {
+  const find = re => colNames.find(c => re.test(c));
+  const itemCol = find(/^playlistitemid$/i), stCol = find(/^starttimeticks$/i),
+        duCol = find(/^durationticks$/i), lbCol = find(/^label$/i);
+  currentMarkerMap = new Map();
+  if (!pkCol || !itemCol) { mergeErrors.push({ kind: 'reject', msg: 'PlaylistItemMarker: struttura non riconosciuta, marker non uniti' }); return; }
+  if (!currentPlaylistMap) { stats.rejected += 0; return; }   // nessun item playlist nel sorgente → niente marker
+  const colStr = colNames.map(c => `"${c}"`).join(', ');
+  const ph = colNames.map(() => '?').join(', ');
+  const keyOf = o => [o[itemCol], o[stCol], o[duCol], o[lbCol]].map(v => v == null ? '' : v).join('|');
+  const baseKeys = new Map();
+  baseDb.exec(`SELECT ${colStr} FROM "${baseTOrig}" ORDER BY "${pkCol}"`).flatMap(r => r.values).forEach(row => {
+    const o = {}; colNames.forEach((c, i) => o[c] = row[i]);
+    const k = keyOf(o); if (!baseKeys.has(k)) baseKeys.set(k, o[pkCol]);
+  });
+  let added = 0;
+  const rows = srcDb.exec(srcSelectSQL(baseDb, baseTOrig, srcDb, srcTOrig, colNames)).flatMap(r => r.values);
+  for (const row of rows) {
+    const o = {}; colNames.forEach((c, i) => o[c] = row[i]);
+    const srcId = o[pkCol];
+    const newItem = currentPlaylistMap.get(o[itemCol]);
+    if (newItem === undefined) {
+      stats.rejected++;
+      mergeErrors.push({ kind: 'reject', msg: 'Marker playlist senza elemento corrispondente: scartato' });
+      continue;
+    }
+    o[itemCol] = newItem;
+    const k = keyOf(o);
+    if (baseKeys.has(k)) { currentMarkerMap.set(srcId, baseKeys.get(k)); stats.skipped++; continue; }
+    const values = remapPK(baseDb, baseTOrig, colNames, pkCol, o);
+    if (execInsert(baseDb, baseTOrig, colStr, ph, values, stats)) {
+      const newId = values[colNames.indexOf(pkCol)];
+      currentMarkerMap.set(srcId, newId); baseKeys.set(k, newId); added++;
+    }
+  }
+  updateStats(stats, 'playlistitemmarker', added);
 }
 
 function buildBlockRangeTransform(baseDb, srcDb, userMarkIdCol) {
@@ -2361,8 +2648,15 @@ function getSemanticKey(tl, cols) {
     const keys = cols.filter(c => /slot|publication/i.test(c));
     if (keys.length) return keys.slice(0,2);
   }
+  if (tl === 'inputfield') {
+    // v1.3.3: chiave (LocationId, TextTag): se lo stesso campo ha testi diversi vince il backup più recente
+    const k = cols.filter(c => /^(locationid|texttag)$/i.test(c));
+    if (k.length === 2) return k;
+  }
   if (tl === 'tag' || tl === 'usertag') {
-    const keys = cols.filter(c => /^name$/i.test(c));
+    // v1.3.1: la chiave è (Tipo, Nome): esistono tag con lo stesso nome ma tipo diverso
+    // (es. "Meditare" tra gli elementi playlist e tra le note)
+    const keys = cols.filter(c => /^(type|name)$/i.test(c));
     if (keys.length) return keys;
   }
   if (tl === 'tagmap' || tl === 'notetagmap') {
@@ -2444,18 +2738,20 @@ function buildTagIdMap(baseDb, srcDb) {
       const info = db.exec(`PRAGMA table_info("${tbl}")`)[0]?.values || [];
       return {
         pk:   info.find(v => v[5] === 1)?.[1] || null,
-        name: info.map(v => v[1]).find(c => /^name$/i.test(c)) || null
+        name: info.map(v => v[1]).find(c => /^name$/i.test(c)) || null,
+        type: info.map(v => v[1]).find(c => /^type$/i.test(c)) || null
       };
     };
     const src  = getPkName(srcDb,  srcTbl);
     const base = getPkName(baseDb, baseTbl);
     if (!src.pk || !src.name || !base.pk || !base.name) return new Map();
     const srcIdToName = new Map();
-    srcDb.exec(`SELECT "${src.pk}", "${src.name}" FROM "${srcTbl}"`).flatMap(r => r.values)
-      .forEach(([id, name]) => srcIdToName.set(id, name));
+    const tcol = (c) => c ? `"${c}"` : 'NULL';
+    srcDb.exec(`SELECT "${src.pk}", "${src.name}", ${tcol(src.type)} FROM "${srcTbl}"`).flatMap(r => r.values)
+      .forEach(([id, name, ty]) => srcIdToName.set(id, ty + '|' + name));
     const baseNameToId = new Map();
-    baseDb.exec(`SELECT "${base.name}", "${base.pk}" FROM "${baseTbl}"`).flatMap(r => r.values)
-      .forEach(([name, id]) => baseNameToId.set(name, id));
+    baseDb.exec(`SELECT "${base.name}", "${base.pk}", ${tcol(base.type)} FROM "${baseTbl}"`).flatMap(r => r.values)
+      .forEach(([name, id, ty]) => baseNameToId.set(ty + '|' + name, id));
     const map = new Map();
     for (const [sid, name] of srcIdToName) {
       const bid = baseNameToId.get(name);
@@ -2503,7 +2799,7 @@ function mergePlaylistItems(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
   const colStr = colNames.map(c => `"${c}"`).join(', ');
   const ph = colNames.map(() => '?').join(', ');
   const srcRowData = new Map();
-  srcDb.exec(`SELECT ${colStr} FROM "${srcTOrig}"`).flatMap(r => r.values).forEach(row => {
+  srcDb.exec(srcSelectSQL(baseDb, baseTOrig, srcDb, srcTOrig, colNames)).flatMap(r => r.values).forEach(row => {
     const o = {}; colNames.forEach((c, i) => o[c] = row[i]); srcRowData.set(o[pkCol], o);
   });
 
@@ -2514,11 +2810,10 @@ function mergePlaylistItems(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
     srcIds.forEach((sid, i) => {
       if (i < baseIds.length) { map.set(sid, baseIds[i]); currentPlaylistMatched.add(baseIds[i]); return; }
       const values = remapPK(baseDb, baseTOrig, colNames, pkCol, srcRowData.get(sid));
-      try {
-        baseDb.run(`INSERT INTO "${baseTOrig}" (${colStr}) VALUES (${ph})`, values);
+      if (execInsert(baseDb, baseTOrig, colStr, ph, values, stats)) {
         map.set(sid, values[colNames.indexOf(pkCol)]);
         added++;
-      } catch(e) { stats.skipped++; }
+      }
     });
   }
   currentPlaylistMap = map;
@@ -2635,7 +2930,7 @@ function mergeByKey(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
     .forEach(row => existing.add(row.join('|')));
 
   // righe sorgente
-  const srcRows = srcDb.exec(`SELECT ${colStr} FROM "${srcTOrig}"`).flatMap(r => r.values);
+  const srcRows = srcDb.exec(srcSelectSQL(baseDb, baseTOrig, srcDb, srcTOrig, colNames)).flatMap(r => r.values);
 
   // Colori delle evidenziazioni già nel base (per segnalare i conflitti di colore)
   let markBase = null;
@@ -2667,7 +2962,13 @@ function mergeByKey(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
           const chosen = conflict.chosen;
 
           if (chosen === 'BOTH') {
-            // Inserisce questa versione come copia con GUID modificato
+            // Inserisce questa versione come copia con GUID modificato — ma solo UNA copia per ogni
+            // versione diversa dal base (v1.3.1: prima i file con testo identico creavano copie doppie)
+            const myV = conflict.variants.find(v => v.fileIndices.includes(srcFileIndex));
+            const myVi = myV ? conflict.variants.indexOf(myV) : -1;
+            if (!conflict._copied) conflict._copied = new Set();
+            if (myVi === 0 || conflict._copied.has(myVi)) { stats.skipped++; continue; }
+            conflict._copied.add(myVi);
             const newGuid = 'copy-' + srcFileIndex + '-' + rowObj[guidCol];
             const srcTitle = rowObj['Title'] || rowObj['title'] || '';
             const srcFile  = conflict.variants.find(v => v.fileIndices.includes(srcFileIndex));
@@ -2675,10 +2976,7 @@ function mergeByKey(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
             const newRowObj = { ...mappedObj, [pkCol]: null, [guidCol]: newGuid,
               Title: srcTitle + label };
             const values = remapPK(baseDb, baseTOrig, colNames, pkCol, newRowObj);
-            try {
-              baseDb.run(`INSERT OR IGNORE INTO "${baseTOrig}" (${colStr}) VALUES (${placeholders})`, values);
-              added++;
-            } catch(e) {}
+            if (execInsert(baseDb, baseTOrig, colStr, placeholders, values, stats)) added++;
 
           } else if (chosen === 'MERGE') {
             // Concatena tutti i testi: eseguito all'ultimo file che contiene questa nota
@@ -2712,20 +3010,47 @@ function mergeByKey(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
             const lmCol = colNames.find(c => /^lastmodified$/i.test(c));
             if (lmCol && mappedObj[lmCol]) {
               const cur = baseDb.exec(`SELECT "${lmCol}" FROM "${baseTOrig}" WHERE "${guidCol}" = ?`, [rowObj[guidCol]])[0]?.values[0][0];
+              const nKey = 'note|' + rowObj[guidCol];
               if (cur && String(mappedObj[lmCol]) > String(cur)) {
                 const upCols = colNames.filter(c => c !== pkCol && c !== guidCol);
                 baseDb.run(`UPDATE "${baseTOrig}" SET ${upCols.map(c => `"${c}" = ?`).join(', ')} WHERE "${guidCol}" = ?`,
                   [...upCols.map(c => mappedObj[c] ?? null), rowObj[guidCol]]);
+                rowStamp.set(nKey, stampOf(srcFileIndex));
+              } else if (cur && String(mappedObj[lmCol]) === String(cur)) {
+                // Stessa data di modifica: non si perdono i collegamenti (evidenziazione / pubblicazione)
+                // che il file base non ha ma il sorgente sì (es. evidenziazione non ancora sincronizzata).
+                // v1.3.3: se i due file hanno collegamenti diversi vince quello del backup più recente.
+                const srcNewer = stampOf(srcFileIndex) > currentRowStamp(nKey);
+                ['UserMarkId', 'LocationId'].forEach(cn => {
+                  const col = colNames.find(c => c.toLowerCase() === cn.toLowerCase());
+                  if (!col || mappedObj[col] == null) return;
+                  if (srcNewer) {
+                    const before = baseDb.exec(`SELECT "${col}" FROM "${baseTOrig}" WHERE "${guidCol}" = ?`, [rowObj[guidCol]])[0]?.values[0][0];
+                    if (before != null && before !== mappedObj[col]) mergeReport.noteLinks++;
+                    baseDb.run(`UPDATE "${baseTOrig}" SET "${col}" = ? WHERE "${guidCol}" = ?`, [mappedObj[col], rowObj[guidCol]]);
+                  } else {
+                    const before = baseDb.exec(`SELECT "${col}" FROM "${baseTOrig}" WHERE "${guidCol}" = ?`, [rowObj[guidCol]])[0]?.values[0][0];
+                    if (before != null && before !== mappedObj[col] && stampOf(srcFileIndex) === currentRowStamp(nKey)) mergeReport.ties++;
+                    baseDb.run(`UPDATE "${baseTOrig}" SET "${col}" = ? WHERE "${guidCol}" = ? AND "${col}" IS NULL`, [mappedObj[col], rowObj[guidCol]]);
+                  }
+                });
+                if (srcNewer) rowStamp.set(nKey, stampOf(srcFileIndex));
               }
             }
           } catch(e) {}
         }
       }
+      // v1.3.3: segnalibri, campi di testo, colore/stile evidenziazioni: vince il backup più recente
+      const pn = (tl === 'note' || tl === 'usernote') ? null
+        : preferNewer(baseDb, baseTOrig, tl, colNames, keyCols, pkCol, mappedObj, srcFileIndex, keyVal, srcDb);
       // Evidenziazione con stesso GUID ma colore diverso tra i file: si segnala
       if (markBase) {
         const bc = markBase.m.get(mappedObj[markBase.g]);
-        if (bc !== undefined && bc !== mappedObj[markBase.c])
-          mergeReport.markColor.push({ guid: mappedObj[markBase.g], base: bc, src: mappedObj[markBase.c], file: state.files[srcFileIndex]?.name || '' });
+        if (bc !== undefined && bc !== mappedObj[markBase.c]) {
+          mergeReport.markColor.push({ guid: mappedObj[markBase.g], base: bc, src: mappedObj[markBase.c],
+            file: state.files[srcFileIndex]?.name || '', kept: pn && pn.replaced ? 'src' : 'base' });
+          if (pn && pn.replaced) markBase.m.set(mappedObj[markBase.g], mappedObj[markBase.c]);
+        }
       }
       if (skipResolver) skipResolver(baseDb, baseTOrig, mappedObj);
       stats.skipped++;
@@ -2734,14 +3059,13 @@ function mergeByKey(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
 
     // remap PK — mappedObj ha già la transform applicata
     const values = remapPK(baseDb, baseTOrig, colNames, pkCol, mappedObj);
-    try {
-      baseDb.run(
-        `INSERT OR IGNORE INTO "${baseTOrig}" (${colStr}) VALUES (${placeholders})`,
-        values
-      );
+    if (execInsert(baseDb, baseTOrig, colStr, placeholders, values, stats)) {
       existing.add(keyVal);
+      if (/bookmark|^inputfield$|^usermark$|^userhighlight$|^note$|^usernote$/.test(tl))
+        rowStamp.set((tl === 'usernote' ? 'note' : tl) + '|' + keyVal,
+          (/^usermark$|^userhighlight$/.test(tl) && noteStampOf(srcDb, mappedObj[pkCol])) || stampOf(srcFileIndex));
       added++;
-    } catch(e) { stats.skipped++; }
+    }
   }
 
   updateStats(stats, tl, added);
@@ -2760,7 +3084,7 @@ function mergeByFingerprint(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
       existing.add(fp);
     });
 
-  const srcRows = srcDb.exec(`SELECT ${colStr} FROM "${srcTOrig}"`).flatMap(r => r.values);
+  const srcRows = srcDb.exec(srcSelectSQL(baseDb, baseTOrig, srcDb, srcTOrig, colNames)).flatMap(r => r.values);
   let added = 0;
   for (const row of srcRows) {
     let rowObj = {};
@@ -2770,14 +3094,10 @@ function mergeByFingerprint(baseDb, srcDb, baseTOrig, srcTOrig, colNames, pkCol,
     const fp = colNames.filter(c => c !== pkCol).map(c => rowObj[c]).join('|');
     if (existing.has(fp)) { stats.skipped++; continue; }
     const values = remapPK(baseDb, baseTOrig, colNames, pkCol, rowObj);
-    try {
-      baseDb.run(
-        `INSERT OR IGNORE INTO "${baseTOrig}" (${colStr}) VALUES (${placeholders})`,
-        values
-      );
+    if (execInsert(baseDb, baseTOrig, colStr, placeholders, values, stats)) {
       existing.add(fp);
       added++;
-    } catch(e) { stats.skipped++; }
+    }
   }
   updateStats(stats, tl, added);
 }
@@ -2795,9 +3115,9 @@ function remapPK(baseDb, table, colNames, pkCol, rowObj) {
 
 function updateStats(stats, tl, added) {
   if (tl === 'note' || tl === 'usernote') stats.notes += added;
-  else if (/usermark|highlight|blockrange/.test(tl)) stats.highlights += added;
+  else if (/^(usermark|userhighlight|highlight)$/.test(tl)) stats.highlights += added;
   else if (/bookmark/.test(tl)) stats.bookmarks += added;
-  else if (/tag/.test(tl)) stats.tags += added;
+  else if (/^tag$/.test(tl)) stats.tags += added;
   else stats.other += added;
 }
 
@@ -2836,7 +3156,7 @@ function verifyAgainstSources(resDb, result) {
         });
       });
       // scelte esplicite dell'utente diverse dal predefinito: non vanno segnalate
-      const chosenByUser = new Set((state.conflicts || []).filter(c => c.chosen !== c.defaultChosen).map(c => c.guid));
+      const chosenByUser = new Set((state.conflicts || []).filter(c => c.chosen !== c.defaultChosen || c.chosen === 'BOTH' || c.chosen === 'MERGE').map(c => c.guid));
       let missingN = 0, olderN = 0;
       newest.forEach((r, g) => {
         const got = res.get(g);
@@ -2859,13 +3179,32 @@ function verifyAgainstSources(resDb, result) {
       else result.info.push('Playlist: ogni elemento ha al massimo un file collegato ✓');
     }
 
+    // 4b) righe rifiutate e differenze di schema registrate durante l'unione (v1.3.1)
+    const rej = mergeErrors.filter(e => e.kind === 'reject');
+    if (rej.length || (state.stats && state.stats.rejected > 0)) {
+      const n = (state.stats && state.stats.rejected) || rej.length;
+      const sample = [...new Set(rej.map(e => e.msg))].slice(0, 3).join('; ');
+      result.warnings.push(`${n} righe NON sono state inserite perché il database le ha rifiutate (non sono duplicati). ${sample}`);
+      result.ok = false;
+    }
+    mergeErrors.filter(e => e.kind === 'schema').forEach(e => result.notices.push(e.msg));
+
     // 5) segnalazioni raccolte durante l'unione
     if (mergeReport.markColor.length > 0) {
       const ex = mergeReport.markColor.slice(0, 5).map(m => `${m.guid.slice(0, 8)} (${COLORS[m.base] || m.base} → ${COLORS[m.src] || m.src})`).join(', ');
-      result.notices.push(`${mergeReport.markColor.length} evidenziazioni hanno colore diverso tra i file; è stato tenuto quello del primo file. Esempi: ${ex}`);
+      const nSrc = mergeReport.markColor.filter(m => m.kept === 'src').length;
+      result.notices.push(`${mergeReport.markColor.length} evidenziazioni hanno colore diverso tra i file: ${nSrc} aggiornate al colore del backup più recente, ${mergeReport.markColor.length - nSrc} già uguali o con data backup identica (tenuto il primo file). Esempi: ${ex}`);
+    }
+    {
+      const nw = mergeReport.newer, parts = [];
+      if (nw.bookmark || nw.userbookmark) parts.push(`${(nw.bookmark || 0) + (nw.userbookmark || 0)} segnalibri`);
+      if (nw.inputfield) parts.push(`${nw.inputfield} campi di testo`);
+      if (mergeReport.noteLinks) parts.push(`${mergeReport.noteLinks} collegamenti di note`);
+      if (parts.length) result.notices.push(`Dove i file avevano valori diversi (${parts.join(', ')}) è stato scelto quello del backup più recente.`);
+      if (mergeReport.ties) result.notices.push(`${mergeReport.ties} valori diversi tra file con la stessa data di backup: non si può sapere quale sia il più recente, è stato tenuto quello del primo file.`);
     }
     if (mergeReport.markPub.size > 0)
-      result.notices.push(`${mergeReport.markPub.size} evidenziazioni puntavano a pubblicazioni diverse tra i file (es. rivista e edizione “es26”); risolte per maggioranza dei file.`);
+      result.notices.push(`${mergeReport.markPub.size} evidenziazioni erano registrate su pubblicazioni diverse tra i file (es. “w” ed “es26”): sono state tenute in entrambe le pubblicazioni${mergeReport.markCopies !== undefined ? ` (${mergeReport.markCopies} copie create)` : ''}.`);
   } finally {
     srcDbs.forEach(d => { try { d.close(); } catch(e) {} });
   }
@@ -2923,10 +3262,12 @@ async function validateMergedOutput(bytes) {
 
     // Conta righe nelle tabelle principali
     const MAIN_TABLES = ['note','usernote','usermark','userhighlight','bookmark','userbookmark','location','blocktextrange','blockrange'];
+    const shownTbl = new Set();
     for (const tl of MAIN_TABLES) {
       const tOrig = tables.find(t => t.toLowerCase().includes(tl.replace('user','').replace('block',''))
                                   || t.toLowerCase() === tl);
-      if (!tOrig) continue;
+      if (!tOrig || shownTbl.has(tOrig)) continue;
+      shownTbl.add(tOrig);
       try {
         const cnt = db.exec(`SELECT COUNT(*) FROM "${tOrig}"`)[0]?.values[0]?.[0] ?? 0;
         result.info.push(`${tOrig}: ${cnt} righe`);
@@ -3208,7 +3549,7 @@ function collectBugDiag() {
     const info = f.info
       ? `${f.info.notes} note, ${f.info.highlights} evid., ${f.info.bookmarks} segn.`
       : 'non analizzato';
-    lines.push(`  [${i + 1}] ${f.name} — ${info}`);
+    lines.push(`  [${i + 1}] file ${i + 1} — ${info}`);
   });
   const logEntries = [...document.querySelectorAll('#log-wrap .log-entry')];
   if (logEntries.length) {

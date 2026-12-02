@@ -15,3 +15,6 @@ marketing/
 redirect-uninote-backup-locale/
 .wrangler/
 trash/
+
+# Bozze locali (non vanno su GitHub)
+bozza-*/
